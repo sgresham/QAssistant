@@ -92,6 +92,51 @@ export async function googleConnect(req, res) {
   res.json({ url: buildConsentUrl(req.user.id) });
 }
 
+export async function listConnections(req, res) {
+  try {
+    const user = await User.findById(req.user.id);
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+    res.json([{
+      id: 'google',
+      name: 'Google',
+      connected: !!user.googleRefreshToken,
+      connectedAt: user.googleConnectedAt || null,
+      scopes: user.googleScopes || null
+    }]);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+}
+
+export async function disconnectGoogle(req, res) {
+  try {
+    const user = await User.findById(req.user.id);
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+    if (user.googleRefreshToken) {
+      try {
+        const token = decryptToken(user.googleRefreshToken);
+        await fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(token)}`, {
+          method: 'POST'
+        });
+      } catch (error) {
+        console.error('Could not revoke the Google token:', error.message);
+      }
+    }
+    user.googleRefreshToken = undefined;
+    user.googleScopes = undefined;
+    user.googleConnectedAt = undefined;
+    await user.save();
+    res.json({ message: 'Google disconnected' });
+  } catch (error) {
+    console.error('Google disconnect failed:', error);
+    res.status(500).json({ error: error.message });
+  }
+}
+
 export async function googleCallback(req, res) {
   try {
     const { code, state } = req.query;

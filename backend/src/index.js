@@ -49,6 +49,8 @@ import {
   googleConnect,
   googleCallback,
   googleStatus,
+  listConnections,
+  disconnectGoogle,
   getGmailMessages,
   getCalendarEvents as getGoogleCalendarEvents
 } from './google.js';
@@ -144,6 +146,10 @@ app.get('/api/google/callback', googleCallback);
 app.get('/api/google/status', authenticateToken, googleStatus);
 app.get('/api/google/gmail', authenticateToken, getGmailMessages);
 app.get('/api/google/calendar', authenticateToken, getGoogleCalendarEvents);
+
+// --- Connected Services (Protected) ---
+app.get('/api/connections', authenticateToken, listConnections);
+app.delete('/api/google/connection', authenticateToken, disconnectGoogle);
 
 // ==========================================
 // MCP INTEGRATION START (Streamable HTTP - Stateful)

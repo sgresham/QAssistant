@@ -3,10 +3,10 @@ project: QAssistant
 name: QAssistant
 task: "Project ISA — QAssistant"
 phase: scoping
-progress: 72/82
+progress: 78/88
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T10:34:00+11:00
+updated: 2026-12-14T10:38:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -202,6 +202,17 @@ Reach: / → Messages & Email header "Connect Google" ; / → Messages & Email l
 - [x] ISC-81: Anti: every requested Google scope is read-only.
 - [x] ISC-82: Anti: the consent URL does not merge previously granted scopes.
 
+### F11 · ConnectedServices
+Why: A connected service must be visible and controllable from Settings, so it can be refreshed or removed without hunting for a button.
+Reach: / → settings "Connected Services" ; / → settings button "Reconnect" ; / → settings button "Disconnect"
+
+- [x] ISC-83: Settings lists each available service with its connection state.
+- [x] ISC-84: Settings offers a reconnect action for a connected service.
+- [x] ISC-85: Settings offers a disconnect action for a connected service.
+- [x] ISC-86: Disconnecting revokes the stored token at the provider.
+- [x] ISC-87: Disconnecting clears the account's stored connection.
+- [x] ISC-88: Disconnecting asks for confirmation.
+
 ## Test Strategy
 
 | isc | type | check | threshold | tool | anchors_to | severity | tier |
@@ -288,6 +299,12 @@ Reach: / → Messages & Email header "Connect Google" ; / → Messages & Email l
 | ISC-80 | bash | endpoints refuse without a connection | 409 | `cd backend && npx vitest run src/__tests__/google.test.js -t "not connected"` | literal |  |  |
 | ISC-81 | bash | scopes are read-only | no write scope | `cd backend && npx vitest run src/__tests__/google.test.js -t "read-only scopes"` | literal |  |  |
 | ISC-82 | bash | consent URL does not merge prior grants | no include_granted_scopes | `cd backend && npx vitest run src/__tests__/google.test.js -t "does not merge"` | literal |  |  |
+| ISC-83 | bash | settings lists connections | Google row with state | `cd frontend && npx vitest run src/__tests__/Settings.test.jsx -t "lists connections"` | literal |  |  |
+| ISC-84 | bash | settings offers reconnect | reconnect calls consent | `cd frontend && npx vitest run src/__tests__/Settings.test.jsx -t "reconnect"` | literal |  |  |
+| ISC-85 | bash | settings offers disconnect | delete calls the endpoint | `cd frontend && npx vitest run src/__tests__/Settings.test.jsx -t "disconnect"` | literal |  |  |
+| ISC-86 | bash | disconnect revokes the token | revoke URL called | `cd backend && npx vitest run src/__tests__/google.test.js -t "revokes"` | literal |  |  |
+| ISC-87 | bash | disconnect clears the connection | fields unset | `cd backend && npx vitest run src/__tests__/google.test.js -t "clears"` | literal |  |  |
+| ISC-88 | bash | disconnect asks for confirmation | confirm called | `cd frontend && npx vitest run src/__tests__/Settings.test.jsx -t "confirmation"` | literal |  |  |
 
 ## Harness
 
@@ -341,6 +358,8 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 10:24: Shipped on the principal's "ship": both images rebuilt and both containers restarted. Live check: public HTTPS 200 serving bundle `index-DzEgHG-J.js`; `/api/google/status` returns `connected: false`; `/api/google/connect` returns an accounts.google.com URL with `access_type=offline`, `prompt=consent`, both read-only scopes and the public callback; `/api/google/gmail` returns 409 unconnected; anonymous status returns 401.
 - 2026-12-14 10:32: The principal connected steve@gresham.id.au. Server-side check: token stored encrypted; Gmail returned 200 with 5 unread; Calendar returned 200 with 10 upcoming events. The granted scope set was broader than requested because `include_granted_scopes=true` merged scopes previously granted to the OAuth client; ISC-82 was added and the flag removed so the next consent stores a read-only-only token. Self-initiated during verification of the Google connection the principal requested in Errata ERR-20261213-232123-c1ee; the principal will reconnect after the next deploy.
 - 2026-12-14 10:34: Shipped on the principal's "ship": the backend image was rebuilt and its container restarted. Live check: public HTTPS 200; the consent URL is on accounts.google.com with `access_type=offline`, `prompt=consent`, only the Gmail and Calendar read-only scopes, the public callback, and no `include_granted_scopes`. The principal's next Connect Google replaces the broad token.
+- 2026-12-14 10:37: F11 ConnectedServices added on the principal's request (Errata ERR-20261213-233702-4a6b) after the portal no longer offered a reconnect action once Google was connected. Settings will list each service with its state, offer Reconnect through the consent flow, and offer Disconnect that revokes the token at the provider and clears the stored connection after confirmation.
+- 2026-12-14 10:38: F11 built and verified: Settings lists connected services with state and scopes, Reconnect starts the consent flow, and Disconnect confirms, revokes the refresh token at Google, and clears the account's stored fields. Backend 184/187 and frontend 43/49, with only the known pre-existing failures. Not deployed yet.
 
 ## Verification
 
@@ -389,6 +408,9 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - ISC-80: `google.test.js -t "not connected"` 2026-12-14 — pass (409).
 - ISC-81: `google.test.js -t "read-only scopes"` 2026-12-14 — pass.
 - ISC-82: `google.test.js -t "does not merge"` 2026-12-14 — pass (8/8 Google suite).
+- ISC-83..ISC-85: `Settings.test.jsx` 2026-12-14 — 9/9 pass (connection list, reconnect, disconnect).
+- ISC-86..ISC-87: `google.test.js -t "revokes"` and `-t "clears"` 2026-12-14 — 11/11 pass.
+- ISC-88: `Settings.test.jsx -t "confirmation"` 2026-12-14 — pass.
 
 ## Status
 

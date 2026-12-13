@@ -148,6 +148,41 @@ describe('Google data connection', () => {
     expect(res.statusCode).toBe(409);
   });
 
+  it('lists connections', async () => {
+    const { listConnections, storeGoogleTokens } = await googleModule();
+    const before = mockRes();
+    await listConnections({ user: { id: testUser._id.toString() } }, before);
+    expect(before.body[0]).toMatchObject({ id: 'google', connected: false });
+
+    await storeGoogleTokens(testUser._id, { refresh_token: 'refresh-token-123' });
+    const after = mockRes();
+    await listConnections({ user: { id: testUser._id.toString() } }, after);
+    expect(after.body[0].connected).toBe(true);
+  });
+
+  it('revokes the token at the provider', async () => {
+    const { storeGoogleTokens, disconnectGoogle } = await googleModule();
+    await storeGoogleTokens(testUser._id, { refresh_token: 'refresh-token-123' });
+    const fetchMock = vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({}) }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const res = mockRes();
+    await disconnectGoogle({ user: { id: testUser._id.toString() } }, res);
+    expect(res.statusCode).toBe(200);
+    expect(fetchMock.mock.calls[0][0]).toContain('oauth2.googleapis.com/revoke');
+  });
+
+  it('clears the connection', async () => {
+    const { storeGoogleTokens, disconnectGoogle } = await googleModule();
+    await storeGoogleTokens(testUser._id, { refresh_token: 'refresh-token-123' });
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({}) })));
+
+    await disconnectGoogle({ user: { id: testUser._id.toString() } }, mockRes());
+    const user = await getUserModel().findById(testUser._id);
+    expect(user.googleRefreshToken).toBeUndefined();
+    expect(user.googleConnectedAt).toBeUndefined();
+  });
+
   it('requests only read-only scopes', async () => {
     const { SCOPES } = await googleModule();
     expect(SCOPES).toHaveLength(2);

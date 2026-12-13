@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import Settings from '../components/Settings';
 import { apiGet, apiDelete } from '../api';
@@ -39,6 +39,10 @@ describe('Settings Users section', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.confirm = vi.fn(() => true);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('renders the Users section for an admin', async () => {
@@ -119,5 +123,79 @@ describe('Settings Users section', () => {
     await waitFor(() => {
       expect(screen.queryByText('member@test.com')).not.toBeInTheDocument();
     });
+  });
+
+  it('lists connections in settings', async () => {
+    apiGet.mockImplementation((url) => {
+      if (url === '/api/connections') {
+        return Promise.resolve([{
+          id: 'google',
+          name: 'Google',
+          connected: true,
+          connectedAt: '2026-12-14T00:00:00.000Z',
+          scopes: 'https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar.readonly'
+        }]);
+      }
+      return Promise.resolve([]);
+    });
+
+    renderSettings(adminUser);
+
+    expect(await screen.findByText('Connected Services')).toBeInTheDocument();
+    expect(await screen.findByText('Google')).toBeInTheDocument();
+    expect(screen.getByText('Connected')).toBeInTheDocument();
+  });
+
+  it('offers reconnect', async () => {
+    const assign = vi.fn();
+    vi.stubGlobal('location', { assign });
+    apiGet.mockImplementation((url) => {
+      if (url === '/api/connections') {
+        return Promise.resolve([{ id: 'google', name: 'Google', connected: true, connectedAt: null, scopes: null }]);
+      }
+      if (url === '/api/google/connect') {
+        return Promise.resolve({ url: 'https://accounts.google.com/o/oauth2/v2/auth?x=1' });
+      }
+      return Promise.resolve([]);
+    });
+
+    renderSettings(adminUser);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Reconnect' }));
+    await waitFor(() => {
+      expect(apiGet).toHaveBeenCalledWith('/api/google/connect');
+      expect(assign).toHaveBeenCalledWith('https://accounts.google.com/o/oauth2/v2/auth?x=1');
+    });
+  });
+
+  it('disconnects a connection', async () => {
+    apiGet.mockImplementation((url) => {
+      if (url === '/api/connections') {
+        return Promise.resolve([{ id: 'google', name: 'Google', connected: true, connectedAt: null, scopes: null }]);
+      }
+      return Promise.resolve([]);
+    });
+    apiDelete.mockResolvedValue({ message: 'Google disconnected' });
+
+    renderSettings(adminUser);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
+    await waitFor(() => expect(apiDelete).toHaveBeenCalledWith('/api/google/connection'));
+  });
+
+  it('asks for confirmation before disconnect', async () => {
+    window.confirm = vi.fn(() => false);
+    apiGet.mockImplementation((url) => {
+      if (url === '/api/connections') {
+        return Promise.resolve([{ id: 'google', name: 'Google', connected: true, connectedAt: null, scopes: null }]);
+      }
+      return Promise.resolve([]);
+    });
+
+    renderSettings(adminUser);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
+    await waitFor(() => expect(window.confirm).toHaveBeenCalled());
+    expect(apiDelete).not.toHaveBeenCalled();
   });
 });

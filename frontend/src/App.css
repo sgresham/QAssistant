@@ -1656,6 +1656,25 @@ body {
   margin-top: 0.85rem;
 }
 
+.connection-state {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.connection-state.connected {
+  background-color: #e6f4ea;
+  color: #1e7e34;
+}
+
+.connection-state.disconnected {
+  background-color: #f1f3f5;
+  color: #6b7280;
+}
+
 .calendar-title {
   flex: 1;
   min-width: 0;

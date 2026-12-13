@@ -36,6 +36,10 @@ function Settings({ theme, setTheme, sidebarPosition, setSidebarPosition, aiProv
   const [ttsLoading, setTtsLoading] = useState(false);
   const [ttsError, setTtsError] = useState('');
 
+  // Connected Services State
+  const [connections, setConnections] = useState([]);
+  const [connectionsError, setConnectionsError] = useState('');
+
   // User Administration State
   const [users, setUsers] = useState([]);
   const [usersLoading, setUsersLoading] = useState(false);
@@ -44,8 +48,51 @@ function Settings({ theme, setTheme, sidebarPosition, setSidebarPosition, aiProv
 
   useEffect(() => {
     fetchMcpServers();
+    fetchConnections();
     if (isAdmin) fetchUsers();
   }, [isAdmin]);
+
+  const fetchConnections = async () => {
+    try {
+      const data = await apiGet('/api/connections');
+      setConnections(data);
+      setConnectionsError('');
+    } catch (err) {
+      console.error('Failed to fetch connected services:', err);
+      setConnectionsError('Failed to load connected services.');
+    }
+  };
+
+  const handleReconnect = async (id) => {
+    try {
+      const { url } = await apiGet(`/api/${id}/connect`);
+      window.location.assign(url);
+    } catch (err) {
+      console.error('Failed to start the connection:', err);
+      setConnectionsError('Failed to start the connection.');
+    }
+  };
+
+  const handleDisconnect = async (id) => {
+    if (!window.confirm('Disconnect this service? Its stored connection will be removed.')) return;
+    try {
+      await apiDelete(`/api/${id}/connection`);
+      fetchConnections();
+    } catch (err) {
+      console.error('Failed to disconnect the service:', err);
+      setConnectionsError('Failed to disconnect the service.');
+    }
+  };
+
+  const scopeLabels = {
+    'https://www.googleapis.com/auth/gmail.readonly': 'Gmail (read)',
+    'https://www.googleapis.com/auth/calendar.readonly': 'Calendar (read)'
+  };
+
+  const summarizeScopes = (scopes) => scopes
+    .split(' ')
+    .map((scope) => scopeLabels[scope] || scope.split('/').pop())
+    .join(', ');
 
   const fetchUsers = async () => {
     setUsersLoading(true);
@@ -371,6 +418,51 @@ function Settings({ theme, setTheme, sidebarPosition, setSidebarPosition, aiProv
               {pos.charAt(0).toUpperCase() + pos.slice(1)}
             </button>
           ))}
+        </div>
+      </div>
+
+      <div className="settings-group">
+        <h3>Connected Services</h3>
+        {connectionsError && <div className="error-message">{connectionsError}</div>}
+        <div className="mcp-servers-list">
+          {connections.length === 0 ? (
+            <p className="empty-state">No services available.</p>
+          ) : (
+            connections.map(connection => (
+              <div key={connection.id} className="mcp-server-card">
+                <div className="mcp-server-info">
+                  <div className="mcp-server-header">
+                    <h3>{connection.name}</h3>
+                    <span className={`connection-state ${connection.connected ? 'connected' : 'disconnected'}`}>
+                      {connection.connected ? 'Connected' : 'Not connected'}
+                    </span>
+                  </div>
+                  {connection.connected && connection.connectedAt && (
+                    <p className="mcp-url">Connected {new Date(connection.connectedAt).toLocaleDateString()}</p>
+                  )}
+                  {connection.connected && connection.scopes && (
+                    <p className="mcp-headers">Scopes: {summarizeScopes(connection.scopes)}</p>
+                  )}
+                </div>
+                <div className="mcp-server-actions">
+                  {connection.connected ? (
+                    <>
+                      <button className="btn-secondary" onClick={() => handleReconnect(connection.id)}>
+                        Reconnect
+                      </button>
+                      <button className="btn-danger" onClick={() => handleDisconnect(connection.id)}>
+                        Disconnect
+                      </button>
+                    </>
+                  ) : (
+                    <button className="btn-primary" onClick={() => handleReconnect(connection.id)}>
+                      Connect
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
         </div>
       </div>
 
