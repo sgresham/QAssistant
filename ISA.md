@@ -6,7 +6,7 @@ phase: scoping
 progress: 51/61
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T10:09:00+11:00
+updated: 2026-12-14T10:10:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -280,6 +280,7 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 09:57: Shipped on the principal's "ship": both images rebuilt and both containers restarted. Live check: public HTTPS 200 serving bundle `index-CDpcVznT.js`; an admin login stamped `lastLoginAt` within two minutes and `GET /api/users` returned it; six accounts listed with one recorded login, Steve's card awaiting his next sign-in.
 - 2026-12-14 10:04: F8 DailyPortal added on the principal's request to make QAssistant a daily-visit site (Errata ERR-20261213-230546-f9c5). Principal's choices: the portal becomes the landing view, the To-dos section is functional and per-user, and the other three sections show sample cards. The project ladder's L3 and L2 are unchanged; L1 gained the portal paragraph and F8 carries the new work's ideal state.
 - 2026-12-14 10:09: F8 built and verified: portal landing view with four sections, three Sample placeholders, a functional per-user todo list (backend model, routes and 5 tests), Portal/Chat navigation, and a sidebar that starts collapsed under 720px. Backend 168/171 and frontend 29/35, with only the known pre-existing failures; the browser run at 1440px and 390px showed no overflow and no console errors, captures in `.harness/evidence/portal-*.png`. Not deployed yet.
+- 2026-12-14 10:10: Shipped on the principal's "ship": both images rebuilt and both containers restarted. Live check: public HTTPS 200 serving bundle `index-BzQfmb2Q.js`; `/api/todos` GET 200, POST 201, list returned one, DELETE 200, list returned zero after the throwaway task was removed.
 
 ## Verification
 
