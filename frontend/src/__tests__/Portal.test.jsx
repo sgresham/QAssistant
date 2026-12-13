@@ -89,6 +89,33 @@ describe('Daily portal', () => {
     expect(screen.getByText('Gmail')).toBeInTheDocument();
   });
 
+  it('shows keep notes', async () => {
+    apiGet.mockImplementation((url) => {
+      if (url === '/api/google/status') return Promise.resolve({ connected: false });
+      if (url === '/api/google/keep') {
+        return Promise.resolve([{ id: 'notes/1', title: 'Shopping list', updated: '2026-12-14T08:00:00Z' }]);
+      }
+      return Promise.resolve([]);
+    });
+
+    renderPortal();
+
+    expect(await screen.findByText('Shopping list')).toBeInTheDocument();
+    expect(screen.getByText('Keep')).toBeInTheDocument();
+  });
+
+  it('shows keep setup when unavailable', async () => {
+    apiGet.mockImplementation((url) => {
+      if (url === '/api/google/status') return Promise.resolve({ connected: false });
+      if (url === '/api/google/keep') return Promise.reject({ status: 409 });
+      return Promise.resolve([]);
+    });
+
+    renderPortal();
+
+    expect(await screen.findByText(/configured yet/)).toBeInTheDocument();
+  });
+
   it('stays connected when data fails', async () => {
     apiGet.mockImplementation((url) => {
       if (url === '/api/google/status') return Promise.resolve({ connected: true });

@@ -23,6 +23,7 @@ services:
       - API_SECRET_KEY=${API_SECRET_KEY}
     volumes:
       - ./backend/src:/app/src # Optional: for development hot reloading if needed, but usually not in prod
+      - /home/steve/.config/LIFEOS/USER/CONFIG/CREDENTIALS:/run/credentials:ro
 
   # --- Frontend Service ---
   frontend:

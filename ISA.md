@@ -3,10 +3,10 @@ project: QAssistant
 name: QAssistant
 task: "Project ISA — QAssistant"
 phase: scoping
-progress: 84/94
+progress: 87/97
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T10:50:00+11:00
+updated: 2026-12-14T10:53:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -189,6 +189,9 @@ Reach: / → calendar card groups "Today", "This week", "This month" ; / → cal
 - [x] ISC-92: Calendar items show their duration.
 - [x] ISC-93: The event form captures an optional start time.
 - [x] ISC-94: The event form captures an optional duration.
+- [x] ISC-95: The portal's Notes card lists Google Keep notes.
+- [x] ISC-96: The Notes card shows a setup state when Keep is not configured.
+- [x] ISC-97: The Keep endpoint returns the signed-in user's non-trashed notes.
 
 ### F10 · GoogleData
 Why: The daily portal should show Steve's own Gmail and Google Calendar, not sample cards.
@@ -317,6 +320,9 @@ Reach: / → settings "Connected Services" ; / → settings button "Reconnect" ;
 | ISC-92 | bash | calendar shows the duration | duration label visible | `cd frontend && npx vitest run src/__tests__/CalendarCard.test.jsx -t "duration"` | literal |  |  |
 | ISC-93 | bash | form captures the start time | field stored | `cd backend && npx vitest run src/__tests__/calendar.test.js -t "start time"` | literal |  |  |
 | ISC-94 | bash | form captures the duration | field stored | `cd backend && npx vitest run src/__tests__/calendar.test.js -t "duration"` | literal |  |  |
+| ISC-95 | bash | Notes card lists Keep notes | note titles visible | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "keep notes"` | literal |  |  |
+| ISC-96 | bash | Notes card shows the setup state | setup message visible | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "keep setup"` | literal |  |  |
+| ISC-97 | bash | Keep endpoint returns non-trashed notes | mapped notes | `cd backend && npx vitest run src/__tests__/keep.test.js -t "non-trashed notes"` | literal |  |  |
 
 ## Harness
 
@@ -379,6 +385,8 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 10:46: F9 extended with ISC-91..ISC-94 on the principal's request (Errata ERR-20261213-234656-55bf): calendar items will show a starting time and duration below the date; the local event form captures an optional start time and duration; Google events derive both from their start/end, and all-day items read "All day".
 - 2026-12-14 10:48: The time extension is built and verified: local events capture an optional start time and duration through the form; each card row shows the date with the time and duration beneath it; Google timed events derive both from start/end; all-day items read "All day" or the day count for ranges. Backend 186/189 and frontend 46/52, with only the known pre-existing failures. Not deployed yet.
 - 2026-12-14 10:50: Shipped on the principal's "ship": both images rebuilt and both containers restarted. Live check: public HTTPS 200 serving bundle `index-Bk_-P1kJ.js`; a calendar event created with `startTime: "09:30"` and `durationMinutes: 90` returned both fields (201) and was deleted (200).
+- 2026-12-14 10:52: F10 extended with ISC-95..ISC-97 on the principal's request to finish the Keep section (Errata ERR-20261213-235232-4756). Keep uses a Workspace service account with domain-wide delegation and the `keep.readonly` scope, impersonating the signed-in user; a Notes card on the portal lists the notes. External prerequisites: enable the Keep API, create the service account JSON key, and authorize its client ID for `keep.readonly` in the Admin console; the key is mounted read-only at `/run/credentials/google/google-keep-sa.json`.
+- 2026-12-14 10:53: The Keep section is built and verified with tests: the backend impersonates the signed-in user through the service account and returns non-trashed notes; the portal Notes card lists titles and updated dates and shows a setup state when no key is present. Backend 188/191 and frontend 48/54, with only the known pre-existing failures. Not deployed; the live card waits on the service account key and its Admin-console delegation.
 
 ## Verification
 
@@ -436,6 +444,8 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - ISC-92: `CalendarCard.test.jsx -t "duration"` 2026-12-14 — pass.
 - ISC-93: `calendar.test.js -t "start time"` 2026-12-14 — pass (6/6).
 - ISC-94: `calendar.test.js -t "duration"` 2026-12-14 — pass.
+- ISC-95..ISC-96: `Portal.test.jsx` 2026-12-14 — 11/11 pass (Keep notes list and setup state).
+- ISC-97: `keep.test.js -t "non-trashed notes"` 2026-12-14 — 2/2 pass.
 
 ## Status
 

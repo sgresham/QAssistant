@@ -45,6 +45,7 @@ import {
 import { speak } from './tts.js';
 import { getTodos, createTodo, updateTodo, deleteTodo } from './todos.js';
 import { getCalendarEvents, createCalendarEvent, deleteCalendarEvent } from './calendar.js';
+import { getKeepNotes } from './keep.js';
 import {
   googleConnect,
   googleCallback,
@@ -146,6 +147,7 @@ app.get('/api/google/callback', googleCallback);
 app.get('/api/google/status', authenticateToken, googleStatus);
 app.get('/api/google/gmail', authenticateToken, getGmailMessages);
 app.get('/api/google/calendar', authenticateToken, getGoogleCalendarEvents);
+app.get('/api/google/keep', authenticateToken, getKeepNotes);
 
 // --- Connected Services (Protected) ---
 app.get('/api/connections', authenticateToken, listConnections);

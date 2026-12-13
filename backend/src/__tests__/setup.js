@@ -14,6 +14,9 @@ vi.mock('google-auth-library', () => {
       getAccessToken: vi.fn().mockResolvedValue({ token: 'mock-access-token' }),
       verifyIdToken: mockVerifyIdToken,
     })),
+    JWT: vi.fn(() => ({
+      authorize: vi.fn().mockResolvedValue({ access_token: 'mock-keep-token' }),
+    })),
   };
 });
 

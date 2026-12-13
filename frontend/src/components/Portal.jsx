@@ -6,6 +6,7 @@ import {
   FaPaperPlane,
   FaLinkedin,
   FaNewspaper,
+  FaStickyNote,
   FaCheckSquare as FaTodo
 } from 'react-icons/fa';
 import { apiGet, apiPost, apiPut, apiDelete } from '../api';
@@ -61,11 +62,27 @@ function Portal({ user, onOpenChat }) {
   const [error, setError] = useState('');
   const [google, setGoogle] = useState({ connected: false, messages: [], events: [] });
   const [googleError, setGoogleError] = useState('');
+  const [keep, setKeep] = useState({ configured: false, notes: [], error: '' });
 
   useEffect(() => {
     fetchTodos();
     fetchGoogle();
+    fetchKeep();
   }, []);
+
+  const fetchKeep = async () => {
+    try {
+      const notes = await apiGet('/api/google/keep');
+      setKeep({ configured: true, notes, error: '' });
+    } catch (err) {
+      if (err.status === 409) {
+        setKeep({ configured: false, notes: [], error: '' });
+      } else {
+        console.error('Failed to load Keep notes:', err);
+        setKeep({ configured: true, notes: [], error: 'Failed to load Google Keep notes.' });
+      }
+    }
+  };
 
   const fetchGoogle = async () => {
     try {
@@ -251,6 +268,36 @@ function Portal({ user, onOpenChat }) {
               ))
             )}
           </ul>
+        </section>
+
+        <section className="portal-card notes-card">
+          <div className="portal-card-header">
+            <h2><FaStickyNote className="portal-section-icon" /> Notes</h2>
+            <span className="placeholder-badge">{keep.configured ? 'Keep' : 'Setup'}</span>
+          </div>
+          {keep.error && <div className="error-message">{keep.error}</div>}
+          {keep.configured ? (
+            keep.notes.length === 0 ? (
+              <p className="empty-state">No notes yet.</p>
+            ) : (
+              <ul className="notes-list">
+                {keep.notes.map((note) => (
+                  <li key={note.id} className="note-item">
+                    <span className="note-title">{note.title}</span>
+                    {note.updated && (
+                      <span className="note-updated">
+                        Updated {new Date(note.updated).toLocaleDateString()}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )
+          ) : (
+            <p className="empty-state">
+              Google Keep is not configured yet. Add the service account key to see your notes here.
+            </p>
+          )}
         </section>
 
         <CalendarCard googleEvents={google.events} />
