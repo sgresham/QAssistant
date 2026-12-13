@@ -63,6 +63,21 @@ describe('Calendar card', () => {
     expect(within(group('Today')).getByText('Abbey birthday')).toBeInTheDocument();
   });
 
+  it('shows google events', async () => {
+    apiGet.mockResolvedValue([]);
+    render(
+      <CalendarCard
+        today={TODAY}
+        googleEvents={[{ id: 'g1', title: 'Google standup', start: '2026-12-02T09:00:00', end: '2026-12-02T09:15:00' }]}
+      />
+    );
+
+    await screen.findByText('Google standup');
+    expect(within(group('Today')).getByText('Google standup')).toBeInTheDocument();
+    expect(screen.getByText('Google')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete Google standup' })).not.toBeInTheDocument();
+  });
+
   it('adds an event', async () => {
     apiPost.mockResolvedValue({
       _id: 'e5', title: 'Car service', date: '2026-12-03T00:00:00', type: 'event', recurring: false,

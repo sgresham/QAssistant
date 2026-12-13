@@ -10,6 +10,9 @@ const UserSchema = new mongoose.Schema({
   googleId: { type: String, unique: true, sparse: true }, // Allow null/undefined for non-google users
   isAdmin: { type: Boolean, default: false },
   lastLoginAt: { type: Date },
+  googleRefreshToken: { type: String },
+  googleScopes: { type: String },
+  googleConnectedAt: { type: Date },
   createdAt: { type: Date, default: Date.now }
 });
 

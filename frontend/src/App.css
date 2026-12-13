@@ -1642,6 +1642,20 @@ body {
   color: #2f855a;
 }
 
+.calendar-type-google {
+  background-color: #e8f0fe;
+  color: #1a73e8;
+}
+
+.live-badge {
+  background-color: #e6f4ea;
+  color: #1e7e34;
+}
+
+.connect-google-btn {
+  margin-top: 0.85rem;
+}
+
 .calendar-title {
   flex: 1;
   min-width: 0;

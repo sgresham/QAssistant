@@ -11,6 +11,7 @@ vi.mock('google-auth-library', () => {
     OAuth2Client: vi.fn(() => ({
       getToken: mockGetToken,
       setCredentials: vi.fn(),
+      getAccessToken: vi.fn().mockResolvedValue({ token: 'mock-access-token' }),
       verifyIdToken: mockVerifyIdToken,
     })),
   };

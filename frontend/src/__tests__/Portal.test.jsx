@@ -73,6 +73,33 @@ describe('Daily portal', () => {
     expect(await screen.findByRole('button', { name: 'Mark incomplete' })).toBeInTheDocument();
   });
 
+  it('lists gmail messages when connected', async () => {
+    apiGet.mockImplementation((url) => {
+      if (url === '/api/google/status') return Promise.resolve({ connected: true });
+      if (url === '/api/google/gmail') {
+        return Promise.resolve([{ id: 'm1', subject: 'Hello there', from: 'Alex', date: 'Mon, 14 Dec' }]);
+      }
+      if (url === '/api/google/calendar') return Promise.resolve([]);
+      return Promise.resolve([]);
+    });
+
+    renderPortal();
+
+    expect(await screen.findByText('Hello there')).toBeInTheDocument();
+    expect(screen.getByText('Gmail')).toBeInTheDocument();
+  });
+
+  it('offers a connect action when not connected', async () => {
+    apiGet.mockImplementation((url) => {
+      if (url === '/api/google/status') return Promise.resolve({ connected: false });
+      return Promise.resolve([]);
+    });
+
+    renderPortal();
+
+    expect(await screen.findByRole('button', { name: 'Connect Google' })).toBeInTheDocument();
+  });
+
   it('deletes a task', async () => {
     apiDelete.mockResolvedValue({ message: 'Task deleted' });
     renderPortal();

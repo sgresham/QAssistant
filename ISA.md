@@ -3,10 +3,10 @@ project: QAssistant
 name: QAssistant
 task: "Project ISA — QAssistant"
 phase: scoping
-progress: 61/71
+progress: 71/81
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T10:17:00+11:00
+updated: 2026-12-14T10:23:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -186,6 +186,21 @@ Reach: / → calendar card groups "Today", "This week", "This month" ; / → cal
 - [x] ISC-70: Another user's calendar events are never returned.
 - [x] ISC-71: The calendar has no horizontal overflow at 1440px or 390px.
 
+### F10 · GoogleData
+Why: The daily portal should show Steve's own Gmail and Google Calendar, not sample cards.
+Reach: / → Messages & Email header "Connect Google" ; / → Messages & Email list after consent
+
+- [x] ISC-72: The portal offers a Connect Google action when the account is not connected.
+- [x] ISC-73: The connect endpoint returns a consent URL with offline access.
+- [x] ISC-74: The callback stores the account's Google refresh token encrypted.
+- [x] ISC-75: The status endpoint reports whether the account has a Google connection.
+- [x] ISC-76: The Gmail endpoint returns recent unread inbox messages.
+- [x] ISC-77: The Calendar endpoint returns events for the next 30 days.
+- [x] ISC-78: The Messages & Email card lists the connected account's unread messages.
+- [x] ISC-79: The Calendar card merges Google events with local events.
+- [x] ISC-80: Google data endpoints require a stored connection for the signed-in account.
+- [x] ISC-81: Anti: only read-only Gmail and Calendar scopes are requested.
+
 ## Test Strategy
 
 | isc | type | check | threshold | tool | anchors_to | severity | tier |
@@ -261,6 +276,16 @@ Reach: / → calendar card groups "Today", "This week", "This month" ; / → cal
 | ISC-69 | bash | events persist per user | stored then listed | `cd backend && npx vitest run src/__tests__/calendar.test.js -t "persists"` | literal |  |  |
 | ISC-70 | bash | another user's events are never returned | empty list | `cd backend && npx vitest run src/__tests__/calendar.test.js -t "another user"` | literal |  |  |
 | ISC-71 | manual | calendar has no horizontal overflow | scrollWidth ≤ clientWidth at 1440 and 390 | browser run: measure the calendar at both widths | derived: responsive |  |  |
+| ISC-72 | bash | Connect Google action appears when disconnected | button present | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "connect"` | literal |  |  |
+| ISC-73 | bash | consent URL carries offline access | access_type=offline | `cd backend && npx vitest run src/__tests__/google.test.js -t "consent URL"` | literal |  |  |
+| ISC-74 | bash | refresh token stored encrypted | decrypts to the stored value | `cd backend && npx vitest run src/__tests__/google.test.js -t "encrypts"` | literal |  |  |
+| ISC-75 | bash | status reports the connection | connected true/false | `cd backend && npx vitest run src/__tests__/google.test.js -t "status"` | literal |  |  |
+| ISC-76 | bash | Gmail returns unread messages | mapped subjects | `cd backend && npx vitest run src/__tests__/google.test.js -t "gmail"` | literal |  |  |
+| ISC-77 | bash | Calendar returns the next 30 days | mapped events | `cd backend && npx vitest run src/__tests__/google.test.js -t "calendar"` | literal |  |  |
+| ISC-78 | bash | messages card lists Gmail items | subjects visible | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "gmail messages"` | literal |  |  |
+| ISC-79 | bash | calendar merges Google events | Google item visible | `cd frontend && npx vitest run src/__tests__/CalendarCard.test.jsx -t "google events"` | literal |  |  |
+| ISC-80 | bash | endpoints refuse without a connection | 409 | `cd backend && npx vitest run src/__tests__/google.test.js -t "not connected"` | literal |  |  |
+| ISC-81 | bash | scopes are read-only | no write scope | `cd backend && npx vitest run src/__tests__/google.test.js -t "read-only scopes"` | literal |  |  |
 
 ## Harness
 
@@ -309,6 +334,8 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 10:14: F9 Calendar added on the principal's request for Today, This week and This month groups plus yearly reminders for birthdays, anniversaries and school holidays (Errata ERR-20261213-231426-c486). Principal's choices: events and reminders are functional per user; the three groups sit in one portal card.
 - 2026-12-14 10:16: F9 built and verified: calendar card with the three groups, add/delete events, yearly recurring reminders, and per-user storage through GET/POST/DELETE `/api/calendar-events` with 5 backend tests and 7 component tests. Backend 173/176 and frontend 36/42, with only the known pre-existing failures; the browser run at 1440px and 390px grouped each event once with no overflow, captures in `.harness/evidence/calendar-*.png`. Not deployed yet.
 - 2026-12-14 10:17: Shipped on the principal's "ship": both images rebuilt and both containers restarted. Live check: public HTTPS 200 serving bundle `index-BJGvR_Kf.js`; `/api/calendar-events` GET 200, POST 201 with `recurring: true` for a birthday, list returned one, DELETE 200, and the list returned zero after cleanup.
+- 2026-12-14 10:20: F10 GoogleData added on the principal's request to populate the portal from Gmail, Google Calendar and Google Keep (Errata ERR-20261213-232123-c1ee). Principal's choices: Gmail and Calendar first, Keep staged for a later pass; Steve is the Workspace admin for gresham.id.au; Keep gets its own Notes card later. External prerequisites: the OAuth client needs the Calendar read-only scope on its consent screen and `https://qassistant.alacritycore.com/api/google/callback` as an authorized redirect URI.
+- 2026-12-14 10:23: F10 phase 1 built and verified: server-side consent flow with offline access, AES-256-GCM token storage, status, Gmail and Calendar endpoints, and portal cards that show live Gmail and merged Google Calendar events. Backend 180/183 and frontend 39/45, with only the known pre-existing failures. The real consent needs the two Google Console settings above before the Connect Google button can complete. Not deployed yet.
 
 ## Verification
 
@@ -350,6 +377,12 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - ISC-67..ISC-68: `CalendarCard.test.jsx -t "adds an event"` and `-t "deletes an event"` 2026-12-14 — pass; the browser run added four events and deleted them all.
 - ISC-69..ISC-70: `calendar.test.js` 2026-12-14 — 5/5 pass (persistence and per-user scoping).
 - ISC-71: headless Chromium 2026-12-14 — scrollWidth equalled innerWidth at 1440px and 390px; captures `calendar-desktop.png` and `calendar-phone.png`.
+- ISC-72: `Portal.test.jsx -t "connect"` 2026-12-14 — pass (8/8 portal suite).
+- ISC-73..ISC-77: `google.test.js` 2026-12-14 — 7/7 pass (consent URL, encryption, status, Gmail mapping, Calendar mapping).
+- ISC-78: `Portal.test.jsx -t "gmail messages"` 2026-12-14 — pass.
+- ISC-79: `CalendarCard.test.jsx -t "google events"` 2026-12-14 — pass (8/8 calendar suite).
+- ISC-80: `google.test.js -t "not connected"` 2026-12-14 — pass (409).
+- ISC-81: `google.test.js -t "read-only scopes"` 2026-12-14 — pass.
 
 ## Status
 

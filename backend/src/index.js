@@ -45,6 +45,13 @@ import {
 import { speak } from './tts.js';
 import { getTodos, createTodo, updateTodo, deleteTodo } from './todos.js';
 import { getCalendarEvents, createCalendarEvent, deleteCalendarEvent } from './calendar.js';
+import {
+  googleConnect,
+  googleCallback,
+  googleStatus,
+  getGmailMessages,
+  getCalendarEvents as getGoogleCalendarEvents
+} from './google.js';
 
 // 1. Set up __dirname for ES Modules
 const __filename = fileURLToPath(import.meta.url);
@@ -130,6 +137,13 @@ app.delete('/api/todos/:id', authenticateToken, deleteTodo);
 app.get('/api/calendar-events', authenticateToken, getCalendarEvents);
 app.post('/api/calendar-events', authenticateToken, createCalendarEvent);
 app.delete('/api/calendar-events/:id', authenticateToken, deleteCalendarEvent);
+
+// --- Google data connection (Protected, callback is state-verified) ---
+app.get('/api/google/connect', authenticateToken, googleConnect);
+app.get('/api/google/callback', googleCallback);
+app.get('/api/google/status', authenticateToken, googleStatus);
+app.get('/api/google/gmail', authenticateToken, getGmailMessages);
+app.get('/api/google/calendar', authenticateToken, getGoogleCalendarEvents);
 
 // ==========================================
 // MCP INTEGRATION START (Streamable HTTP - Stateful)

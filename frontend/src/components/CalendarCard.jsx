@@ -69,7 +69,7 @@ function formatDate(value) {
   });
 }
 
-function CalendarCard({ today = new Date() }) {
+function CalendarCard({ today = new Date(), googleEvents = [] }) {
   const [events, setEvents] = useState([]);
   const [error, setError] = useState('');
   const [form, setForm] = useState({ title: '', date: '', type: 'event', endDate: '' });
@@ -90,7 +90,19 @@ function CalendarCard({ today = new Date() }) {
 
   const groups = useMemo(() => {
     const result = { today: [], week: [], month: [] };
-    for (const event of events) {
+    const merged = [
+      ...events.map((event) => ({ ...event, source: 'local' })),
+      ...googleEvents.map((event) => ({
+        _id: `google-${event.id}`,
+        title: event.title,
+        date: event.start,
+        endDate: event.end,
+        type: 'event',
+        recurring: false,
+        source: 'google'
+      }))
+    ];
+    for (const event of merged) {
       const bucket = bucketFor(event, today);
       if (bucket) {
         result[bucket].push({
@@ -103,7 +115,7 @@ function CalendarCard({ today = new Date() }) {
       list.sort((a, b) => a.start - b.start);
     }
     return result;
-  }, [events, today]);
+  }, [events, googleEvents, today]);
 
   const handleAdd = async (event) => {
     event.preventDefault();
@@ -189,19 +201,25 @@ function CalendarCard({ today = new Date() }) {
               <ul className="calendar-list">
                 {groups[key].map(({ event, start }) => (
                   <li key={event._id} className="calendar-item">
-                    <span className={`calendar-type calendar-type-${event.type}`}>
-                      {TYPE_LABELS[event.type] || 'Event'}
-                    </span>
+                    {event.source === 'google' ? (
+                      <span className="calendar-type calendar-type-google">Google</span>
+                    ) : (
+                      <span className={`calendar-type calendar-type-${event.type}`}>
+                        {TYPE_LABELS[event.type] || 'Event'}
+                      </span>
+                    )}
                     <span className="calendar-title">{event.title}</span>
                     <span className="calendar-date">{formatDate(start)}</span>
-                    <button
-                      type="button"
-                      className="todo-delete"
-                      aria-label={`Delete ${event.title}`}
-                      onClick={() => handleDelete(event._id)}
-                    >
-                      <FaTrash />
-                    </button>
+                    {event.source !== 'google' && (
+                      <button
+                        type="button"
+                        className="todo-delete"
+                        aria-label={`Delete ${event.title}`}
+                        onClick={() => handleDelete(event._id)}
+                      >
+                        <FaTrash />
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>

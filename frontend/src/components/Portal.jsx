@@ -59,10 +59,39 @@ function Portal({ user, onOpenChat }) {
   const [todos, setTodos] = useState([]);
   const [newTodo, setNewTodo] = useState('');
   const [error, setError] = useState('');
+  const [google, setGoogle] = useState({ connected: false, messages: [], events: [] });
 
   useEffect(() => {
     fetchTodos();
+    fetchGoogle();
   }, []);
+
+  const fetchGoogle = async () => {
+    try {
+      const status = await apiGet('/api/google/status');
+      if (!status.connected) {
+        setGoogle({ connected: false, messages: [], events: [] });
+        return;
+      }
+      const [messages, events] = await Promise.all([
+        apiGet('/api/google/gmail'),
+        apiGet('/api/google/calendar')
+      ]);
+      setGoogle({ connected: true, messages, events });
+    } catch (err) {
+      console.error('Failed to load Google data:', err);
+    }
+  };
+
+  const handleConnectGoogle = async () => {
+    try {
+      const { url } = await apiGet('/api/google/connect');
+      window.location.assign(url);
+    } catch (err) {
+      console.error('Failed to start Google connection:', err);
+      setError('Failed to start Google connection.');
+    }
+  };
 
   const fetchTodos = async () => {
     try {
@@ -125,7 +154,44 @@ function Portal({ user, onOpenChat }) {
       </div>
 
       <div className="portal-grid">
-        <PlaceholderSection id="messages" title="Messages & Email" items={sampleMessages} />
+        <section className="portal-card">
+          <div className="portal-card-header">
+            <h2><FaPaperPlane className="portal-section-icon" /> Messages & Email</h2>
+            {google.connected ? (
+              <span className="placeholder-badge live-badge">Gmail</span>
+            ) : (
+              <span className="placeholder-badge">Sample</span>
+            )}
+          </div>
+          {google.connected ? (
+            google.messages.length === 0 ? (
+              <p className="empty-state">No unread messages.</p>
+            ) : (
+              <ul className="portal-list">
+                {google.messages.map((message) => (
+                  <li key={message.id}>
+                    <span className="portal-item-title">{message.subject}</span>
+                    <span className="portal-item-meta">{message.from} · {message.date}</span>
+                  </li>
+                ))}
+              </ul>
+            )
+          ) : (
+            <>
+              <ul className="portal-list">
+                {sampleMessages.map((item) => (
+                  <li key={item.title}>
+                    <span className="portal-item-title">{item.title}</span>
+                    <span className="portal-item-meta">{item.meta}</span>
+                  </li>
+                ))}
+              </ul>
+              <button type="button" className="btn-primary connect-google-btn" onClick={handleConnectGoogle}>
+                Connect Google
+              </button>
+            </>
+          )}
+        </section>
         <PlaceholderSection id="linkedin" title="LinkedIn" items={sampleLinkedIn} />
         <PlaceholderSection id="news" title="News" items={sampleNews} />
 
@@ -177,7 +243,7 @@ function Portal({ user, onOpenChat }) {
           </ul>
         </section>
 
-        <CalendarCard />
+        <CalendarCard googleEvents={google.events} />
       </div>
     </div>
   );
