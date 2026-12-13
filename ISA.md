@@ -6,7 +6,7 @@ phase: scoping
 progress: 72/82
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T10:33:00+11:00
+updated: 2026-12-14T10:34:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -340,6 +340,7 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 10:23: F10 phase 1 built and verified: server-side consent flow with offline access, AES-256-GCM token storage, status, Gmail and Calendar endpoints, and portal cards that show live Gmail and merged Google Calendar events. Backend 180/183 and frontend 39/45, with only the known pre-existing failures. The real consent needs the two Google Console settings above before the Connect Google button can complete. Not deployed yet.
 - 2026-12-14 10:24: Shipped on the principal's "ship": both images rebuilt and both containers restarted. Live check: public HTTPS 200 serving bundle `index-DzEgHG-J.js`; `/api/google/status` returns `connected: false`; `/api/google/connect` returns an accounts.google.com URL with `access_type=offline`, `prompt=consent`, both read-only scopes and the public callback; `/api/google/gmail` returns 409 unconnected; anonymous status returns 401.
 - 2026-12-14 10:32: The principal connected steve@gresham.id.au. Server-side check: token stored encrypted; Gmail returned 200 with 5 unread; Calendar returned 200 with 10 upcoming events. The granted scope set was broader than requested because `include_granted_scopes=true` merged scopes previously granted to the OAuth client; ISC-82 was added and the flag removed so the next consent stores a read-only-only token. Self-initiated during verification of the Google connection the principal requested in Errata ERR-20261213-232123-c1ee; the principal will reconnect after the next deploy.
+- 2026-12-14 10:34: Shipped on the principal's "ship": the backend image was rebuilt and its container restarted. Live check: public HTTPS 200; the consent URL is on accounts.google.com with `access_type=offline`, `prompt=consent`, only the Gmail and Calendar read-only scopes, the public callback, and no `include_granted_scopes`. The principal's next Connect Google replaces the broad token.
 
 ## Verification
 
