@@ -23,7 +23,7 @@ export async function api(url, options = {}) {
 
   const res = await fetch(url, { ...options, headers });
 
-  if (res.status === 401 || res.status === 403) {
+  if (res.status === 401) {
     if (onUnauthorized) onUnauthorized();
     throw new ApiError(res.status, 'Unauthorized');
   }

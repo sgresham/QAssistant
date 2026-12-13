@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { apiGet, apiPost, apiPut, apiDelete } from '../api';
 
-function Settings({ theme, setTheme, sidebarPosition, setSidebarPosition, aiProviders, onAiProvidersChange, ttsProviders, onTtsProvidersChange }) {
+function Settings({ theme, setTheme, sidebarPosition, setSidebarPosition, aiProviders, onAiProvidersChange, ttsProviders, onTtsProvidersChange, user }) {
   const [mcpServers, setMcpServers] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingServer, setEditingServer] = useState(null);
@@ -36,9 +36,41 @@ function Settings({ theme, setTheme, sidebarPosition, setSidebarPosition, aiProv
   const [ttsLoading, setTtsLoading] = useState(false);
   const [ttsError, setTtsError] = useState('');
 
+  // User Administration State
+  const [users, setUsers] = useState([]);
+  const [usersLoading, setUsersLoading] = useState(false);
+  const [usersError, setUsersError] = useState('');
+  const isAdmin = !!user?.isAdmin;
+
   useEffect(() => {
     fetchMcpServers();
-  }, []);
+    if (isAdmin) fetchUsers();
+  }, [isAdmin]);
+
+  const fetchUsers = async () => {
+    setUsersLoading(true);
+    try {
+      const data = await apiGet('/api/users');
+      setUsers(data);
+      setUsersError('');
+    } catch (err) {
+      console.error('Failed to fetch users:', err);
+      setUsersError('Failed to load users.');
+    } finally {
+      setUsersLoading(false);
+    }
+  };
+
+  const handleDeleteUser = async (id) => {
+    if (!window.confirm('Delete this user and all of their conversations and settings?')) return;
+    try {
+      await apiDelete(`/api/users/${id}`);
+      fetchUsers();
+    } catch (err) {
+      console.error('Failed to delete user:', err);
+      setUsersError(err.message || 'Failed to delete user.');
+    }
+  };
 
   const fetchMcpServers = async () => {
     try {
@@ -551,6 +583,51 @@ function Settings({ theme, setTheme, sidebarPosition, setSidebarPosition, aiProv
           ))
         )}
       </div>
+
+      {isAdmin && (
+        <>
+          <hr className="settings-divider" />
+
+          <div className="settings-header">
+            <h2>Users</h2>
+            <span className="users-count">{users.length} registered</span>
+          </div>
+
+          {usersError && <div className="error-message">{usersError}</div>}
+
+          <div className="mcp-servers-list">
+            {usersLoading ? (
+              <p className="empty-state">Loading users...</p>
+            ) : users.length === 0 ? (
+              <p className="empty-state">No registered users.</p>
+            ) : (
+              users.map(account => (
+                <div key={account.id} className="mcp-server-card">
+                  <div className="mcp-server-info">
+                    <div className="mcp-server-header">
+                      <h3>{account.email}</h3>
+                      {account.isAdmin && <span className="user-badge">Admin</span>}
+                    </div>
+                    <p className="mcp-url">Joined {new Date(account.createdAt).toLocaleDateString()}</p>
+                  </div>
+                  <div className="mcp-server-actions">
+                    {account.id === user?.id ? (
+                      <span className="user-self">You</span>
+                    ) : (
+                      <button
+                        className="btn-danger"
+                        onClick={() => handleDeleteUser(account.id)}
+                      >
+                        Delete
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </>
+      )}
 
       {isTtsModalOpen && (
         <div className="modal-overlay">

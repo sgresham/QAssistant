@@ -1,0 +1,257 @@
+---
+project: QAssistant
+name: QAssistant
+task: "Project ISA — QAssistant"
+phase: scoping
+progress: 28/47
+absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
+started: 2026-12-14T09:30:00+11:00
+updated: 2026-12-14T09:50:00+11:00
+---
+
+# QAssistant — Ideal State Artifact
+
+<!-- Seeded draft from the repository (README.md, package.json, docker-compose.yml, vite.config.js, last 30 git commits, backend/src and frontend/src trees, and the existing test suites) on 2026-12-14. Ladder and criteria require the principal's ratification before they are authoritative; F7 is the new user-administration work requested on 2026-12-14. -->
+
+## Ideal State
+
+### L3 · One sentence
+
+QAssistant is a private, multi-user AI assistant where anyone Steve invites signs in, asks in plain language, and gets a streamed answer that remembers earlier chats and reaches the tools and services it needs, without leaving the app or trusting a third-party UI with the keys.
+
+### L2 · Summary
+
+QAssistant is a self-hosted, multi-user AI chat application whose streaming answers, long-term memory, tool use and MCP connections make it a working assistant rather than a chat window.
+
+- Any invited person can register or sign in with Google, and each person's chats, folders and providers stay private to them.
+- Answers stream in, remember earlier turns, generate their own titles, and can call built-in and MCP tools in a bounded loop.
+- People organise chats into folders with custom system prompts, choose an AI provider and model, and tune the interface to their taste.
+- Administrators can see every registered account and remove one, and a removed account takes its data with it.
+
+### L1 · Full articulation
+
+QAssistant is a self-hosted, full-stack AI chat application for a small set of known people rather than the open internet. It pairs an Express 5 backend and MongoDB store with a React 19 single-page frontend served behind nginx, so the principal owns the deployment, the provider keys and the conversation record. Authentication is JWT-based with email/password and Google OAuth; every `/api/*` route except the auth endpoints requires a bearer token, and every stored record — conversation, folder, AI provider, MCP server, TTS provider — is scoped to its owning user.
+
+At its best the app behaves like a working assistant, not a chat window. A question streams back token by token over SSE; before answering, the backend assembles one system prompt from the folder's stored prompt, the user's long-term Honcho memory and temporal context, attaches the available built-in and MCP tools, and runs the model/tool loop for up to five iterations. Each conversation stores its own system-prompt snapshot and hash at creation, keeps its full message history, and gets an auto-generated title. Users organise conversations into folders with per-folder system prompts, pick from their configured AI providers and models, and can switch themes and sidebar position. Text-to-speech reads assistant messages aloud through the user's ElevenLabs provider.
+
+The app also exposes its own MCP server for external clients and connects out to user-configured MCP servers. It refuses to be a public consumer product: there is no billing, no mobile app, no sharing, no organisation tenancy and no role system beyond the administrator who can see and remove registered accounts. The one-sentence test of done: an invited person signs in, asks a question, gets a streamed answer that remembers the thread and uses a tool when useful, and the administrator can remove that person's account and know their data went with it.
+
+## Problem
+
+A capable AI assistant is only useful if it can be reached from anywhere, remember what was said before, act through tools and MCP services, and keep every conversation private to its owner. Assembling that from a chat API, a memory service, tool servers and a self-hosted UI is the connective tissue this project supplies; without it, each piece is a separate login and a separate silo.
+
+## Vision
+
+Open QAssistant on a phone or a laptop, sign in once, and ask. The answer streams immediately, the thread remembers last week's context, and when a question needs live data the assistant reaches the right tool without being told how. Euphoric surprise: a two-line question comes back with the current answer *and* the reasoning trail, from a system Steve owns end to end.
+
+## Out of Scope
+
+- **No public consumer sign-up.** Accounts are for people Steve invites; no marketing page, no moderation queue, no email verification flow in v1.
+- **No organisation tenancy.** One user per account, one boolean administrator flag; no teams, no shared workspaces, no per-organisation roles.
+- **No billing or quotas.** No usage metering, plan limits or payment collection; provider keys belong to the user.
+- **No chat sharing.** No public links, embeds or export-to-web of conversations.
+- **No native mobile app.** Responsive web only.
+- **No identity providers beyond Google.** Email/password and Google OAuth are the only sign-in paths.
+- **No self-service account deletion.** Removal is an administrator action from the app's user administration section.
+
+## Constraints
+
+- **Runtime:** Node 24+; Express 5 backend in ES modules; React 19 + Vite 8 single-page frontend with no router (state-driven views).
+- **Data:** MongoDB via Mongoose 9; `User` is defined in `auth.js`, every other model in `db.js`.
+- **Auth:** JWT signed with `JWT_SECRET`, 24-hour expiry, stored in `localStorage`; bcrypt password hashing; Google auth-code OAuth.
+- **Config:** one `.env` at the repo root, loaded by backend `dotenv` and Vite `envDir`; only `VITE_*` values reach the browser.
+- **Deploy:** Docker Compose on the host; nginx serves the SPA and proxies `/api/` and `/mcp`; ports 8111 (HTTP) and 8112 (HTTPS, Cloudflare Origin CA); public host `qassistant.alacritycore.com`.
+- **Tests:** backend vitest + supertest + `mongodb-memory-server`; frontend vitest + jsdom + Testing Library.
+- **Build never deploys.** Shipping is the project's gated deploy command after the principal's approval.
+
+## Features
+
+### F0 · Cross-cutting
+Why: The app is only real when the suite passes, the bundle builds, and the public host serves the deployed code.
+
+- [ ] ISC-1: The backend test suite passes with 0 failures.
+- [x] ISC-2: The frontend production build emits `dist/index.html`.
+- [x] ISC-3: The public host serves the app over HTTPS with status 200.
+- [x] ISC-4: Anti: no protected `/api/*` route responds without a valid bearer token (401).
+
+### F1 · Authentication
+Why: Every route and record belongs to a signed-in person, and Google sign-in lands in the same account space.
+Reach: / → form "Email"/"Password" ; / → button "Sign in with Google"
+
+- [x] ISC-5: Registration stores the submitted password as a bcrypt hash.
+- [x] ISC-6: Registration responds with a signed token alongside the new user record.
+- [x] ISC-7: Login returns a signed token for valid credentials, 401 for invalid credentials.
+- [x] ISC-8: Google login creates an account on first sign-in.
+- [x] ISC-9: Google login links `googleId` onto an existing email-only account.
+- [x] ISC-10: A default `admin` account is created once on startup.
+
+### F2 · ChatAndConversations
+Why: The streamed, remembered answer is the product; everything else supports it.
+Reach: / → textbox "Send a message" ; / → sidebar "New Chat"
+
+- [x] ISC-11: Conversation CRUD is scoped per user.
+- [ ] ISC-12: `/api/chat` streams its answer over SSE.
+- [ ] ISC-13: `/api/chat` persists the messages to the conversation.
+- [x] ISC-14: A conversation receives an auto-generated title.
+- [x] ISC-15: Title generation falls back to a safe title when the model call fails.
+- [x] ISC-16: The LLM payload merges all supplied context into one system prompt.
+- [ ] ISC-17: Requests resolve the user's configured AI provider.
+- [ ] ISC-18: Requests fall back to the environment endpoint when no provider is configured.
+- [ ] ISC-19: A first message with no active conversation creates one.
+- [ ] ISC-20: A first message with no active conversation posts `/api/chat`.
+
+### F3 · Folders
+Why: Folders carry the custom system prompts that make the assistant fit different jobs.
+Reach: / → sidebar button "New Folder"
+
+- [x] ISC-21: Folder creation enforces a unique name per user.
+- [x] ISC-22: Deleting a folder moves its conversations to ungrouped.
+
+### F4 · ToolsAndMcp
+Why: Answers that can act through built-in and remote tools beat answers that only talk.
+Reach: / → settings "MCP Servers" → button "Add New Server"
+
+- [x] ISC-23: The MCP client fetches remote tools in OpenAI function format.
+- [x] ISC-24: The MCP client returns an empty list on connection failure.
+- [x] ISC-25: Built-in tools are merged with MCP tools alphabetically.
+- [x] ISC-26: The tool list is omitted when no tools are supplied.
+- [x] ISC-27: MCP server CRUD is scoped per user.
+- [x] ISC-28: An MCP server can be disabled from the settings toggle.
+
+### F5 · ProvidersAndTts
+Why: Users bring their own model and speech providers; the app stores and uses them per account.
+Reach: / → settings "AI Providers" → button "Add New Provider" ; / → settings "Text-to-Speech" → button "Add TTS Provider"
+
+- [x] ISC-29: AI provider CRUD is scoped per user.
+- [x] ISC-30: AI provider creation rejects a missing name or base URL.
+- [x] ISC-31: TTS provider CRUD is scoped per user.
+- [ ] ISC-32: The speak endpoint synthesises speech through the user's TTS provider.
+
+### F6 · FrontendExperience
+Why: The interface is the assistant; it must feel immediate and stay readable.
+Reach: / → heading "Login" ; / → chat view "Send a message"
+
+- [x] ISC-33: Clicking the register link switches the login screen to register mode.
+- [ ] ISC-34: The login form calls back with the user on success.
+- [x] ISC-35: The chat view renders TTS controls.
+- [ ] ISC-36: The chat view speaks an assistant message on demand.
+- [x] ISC-37: Markdown renders its supported subset (bold, links, inline code, blockquotes).
+- [x] ISC-38: The markdown renderer returns nothing for empty content.
+
+### F7 · UserAdministration
+Why: The administrator must be able to see who has an account and remove one, and removal must take that person's data with it.
+Reach: / → sidebar profile → settings "Users" ; settings "Users" → button "Delete"
+
+- [ ] ISC-39: A signed-in non-admin receives 403 from the user list endpoint.
+- [ ] ISC-40: An administrator sees every registered account in the user list.
+- [ ] ISC-41: The user list omits password material.
+- [ ] ISC-42: Deleting a user removes every record that user owns.
+- [ ] ISC-43: An administrator cannot delete their own account (400).
+- [ ] ISC-44: The Users section renders in settings for an administrator.
+- [ ] ISC-45: The Users section is hidden from a non-admin.
+- [ ] ISC-46: Deleting a user from the section requires confirmation.
+- [ ] ISC-47: A confirmed delete removes the row from the list.
+
+## Test Strategy
+
+| isc | type | check | threshold | tool | anchors_to | severity | tier |
+|-----|------|-------|-----------|------|------------|----------|------|
+| ISC-1 | bash | backend suite passes | exit 0 | `cd backend && npx vitest run` | literal |  | build |
+| ISC-2 | bash | production build emits index.html | exit 0 and dist/index.html exists | `cd frontend && npm run build` | literal |  | build |
+| ISC-3 | curl | public host serves the app | 200 + text/html | `curl -sfI https://qassistant.alacritycore.com/` | literal |  |  |
+| ISC-4 | bash | protected route rejects anonymous callers | 401 | `test "$(curl -s -o /dev/null -w '%{http_code}' https://qassistant.alacritycore.com/api/conversations)" = "401"` | literal |  |  |
+| ISC-5 | bash | registration stores a bcrypt hash | test passes | `cd backend && npx vitest run src/__tests__/auth.test.js -t "hashed password"` | literal |  |  |
+| ISC-6 | bash | registration returns token and user | test passes | `cd backend && npx vitest run src/__tests__/auth.test.js -t "successful registration"` | literal |  |  |
+| ISC-7 | bash | login accepts valid and rejects invalid | tests pass | `cd backend && npx vitest run src/__tests__/auth.test.js -t "login"` | literal |  |  |
+| ISC-8 | bash | first Google login creates an account | test passes | `cd backend && npx vitest run src/__tests__/auth.test.js -t "first google login"` | literal |  |  |
+| ISC-9 | bash | Google login links an existing account | test passes | `cd backend && npx vitest run src/__tests__/auth.test.js -t "links googleId"` | literal |  |  |
+| ISC-10 | bash | default admin created once | tests pass | `cd backend && npx vitest run src/__tests__/auth.test.js -t "initializeDefaultAdmin"` | literal |  |  |
+| ISC-11 | bash | conversation CRUD is per-user scoped | tests pass | `cd backend && npx vitest run src/__tests__/conversations.test.js -t "Conversation CRUD"` | literal |  |  |
+| ISC-12 | manual | chat answer arrives as an SSE stream | first token within 2s, stream closes cleanly | browser run: send "hello" and watch the network panel for `/api/chat` | derived: chat-stream |  |  |
+| ISC-13 | manual | chat messages persist to the conversation | reload shows the same messages | browser run: send "hello", reload, reopen the conversation | derived: chat-persistence |  |  |
+| ISC-14 | bash | conversation receives a generated title | test passes | `cd backend && npx vitest run src/__tests__/titleGeneration.test.js -t "LLM-generated title"` | literal |  |  |
+| ISC-15 | bash | title generation falls back safely | test passes | `cd backend && npx vitest run src/__tests__/titleGeneration.test.js -t "fallback"` | literal |  |  |
+| ISC-16 | bash | prompt assembly merges supplied context | tests pass | `cd backend && npx vitest run src/__tests__/generatePrompt.test.js` | literal |  |  |
+| ISC-17 | manual | request resolves the configured AI provider | reply model matches the provider's first model | browser run: select the DeepSeek provider and send "hello" | derived: provider-routing |  |  |
+| ISC-18 | manual | request falls back to env when no provider is configured | reply still returns without a provider | backend run with a fresh user and no provider rows | derived: provider-fallback |  |  |
+| ISC-19 | manual | first message with no active conversation creates one | conversation appears in the sidebar | browser run: fresh login, type "hello", send | derived: first-send |  |  |
+| ISC-20 | manual | first message posts /api/chat | request visible in the network panel | browser run: fresh login, type "hello", send | derived: first-send |  |  |
+| ISC-21 | bash | folder names are unique per user | tests pass | `cd backend && npx vitest run src/__tests__/folders.test.js -t "duplicate folder name"` | literal |  |  |
+| ISC-22 | bash | deleting a folder ungroups its conversations | test passes | `cd backend && npx vitest run src/__tests__/folders.test.js -t "cascades conversations"` | literal |  |  |
+| ISC-23 | bash | MCP client fetches tools in OpenAI format | tests pass | `cd backend && npx vitest run src/__tests__/mcpClient.test.js -t "fetches and converts"` | literal |  |  |
+| ISC-24 | bash | MCP client degrades to an empty list | tests pass | `cd backend && npx vitest run src/__tests__/mcpClient.test.js -t "connection error"` | literal |  |  |
+| ISC-25 | bash | built-in and MCP tools merge alphabetically | test passes | `cd backend && npx vitest run src/__tests__/tools.test.js -t "combines local and MCP"` | literal |  |  |
+| ISC-26 | bash | tool list is omitted when none supplied | test passes | `cd backend && npx vitest run src/__tests__/tools.test.js -t "returns undefined tools"` | literal |  |  |
+| ISC-27 | bash | MCP server CRUD is per-user scoped | tests pass | `cd backend && npx vitest run src/__tests__/mcpServers.test.js` | literal |  |  |
+| ISC-28 | bash | MCP server toggle disables the server | test passes | `cd backend && npx vitest run src/__tests__/mcpServers.test.js -t "disables server"` | literal |  |  |
+| ISC-29 | bash | AI provider CRUD is per-user scoped | tests pass | `cd backend && npx vitest run src/__tests__/aiProviders.test.js` | literal |  |  |
+| ISC-30 | bash | AI provider validation rejects missing fields | tests pass | `cd backend && npx vitest run src/__tests__/aiProviders.test.js -t "missing"` | literal |  |  |
+| ISC-31 | bash | TTS provider CRUD is per-user scoped | tests pass | `cd backend && npx vitest run src/__tests__/ttsProviders.test.js` | literal |  |  |
+| ISC-32 | bash | speak endpoint calls the user's TTS provider | tests pass | `cd backend && npx vitest run src/__tests__/tts.test.js` | literal |  |  |
+| ISC-33 | bash | register link switches login mode | test passes | `cd frontend && npx vitest run src/__tests__/Login.test.jsx -t "register mode"` | literal |  |  |
+| ISC-34 | bash | login form calls back on success | test passes | `cd frontend && npx vitest run src/__tests__/Login.test.jsx -t "calls onLogin"` | literal |  |  |
+| ISC-35 | bash | chat view renders TTS controls | test passes | `cd frontend && npx vitest run src/__tests__/MainChat.test.jsx -t "auto-play TTS toggle"` | literal |  |  |
+| ISC-36 | bash | chat view speaks an assistant message | test passes | `cd frontend && npx vitest run src/__tests__/MainChat.test.jsx -t "speak endpoint"` | literal |  |  |
+| ISC-37 | bash | markdown renders the supported subset | tests pass | `cd frontend && npx vitest run src/__tests__/MarkdownRenderer.test.jsx -t "renders"` | literal |  |  |
+| ISC-38 | bash | markdown renders nothing for empty content | tests pass | `cd frontend && npx vitest run src/__tests__/MarkdownRenderer.test.jsx -t "returns null"` | literal |  |  |
+| ISC-39 | bash | non-admin user listing is refused | 403 | `cd backend && npx vitest run src/__tests__/users.test.js -t "admin gate"` | literal |  |  |
+| ISC-40 | bash | admin listing returns every account | test passes | `cd backend && npx vitest run src/__tests__/users.test.js -t "lists users"` | literal |  |  |
+| ISC-41 | bash | user listing omits password material | test passes | `cd backend && npx vitest run src/__tests__/users.test.js -t "no secrets"` | literal |  |  |
+| ISC-42 | bash | deleting a user cascades owned records | test passes | `cd backend && npx vitest run src/__tests__/users.test.js -t "cascade"` | literal |  |  |
+| ISC-43 | bash | self-deletion is refused | 400 | `cd backend && npx vitest run src/__tests__/users.test.js -t "self delete"` | literal |  |  |
+| ISC-44 | bash | Users section renders for an admin | test passes | `cd frontend && npx vitest run src/__tests__/Settings.test.jsx -t "admin"` | literal |  |  |
+| ISC-45 | bash | Users section is hidden from non-admins | test passes | `cd frontend && npx vitest run src/__tests__/Settings.test.jsx -t "non-admin"` | literal |  |  |
+| ISC-46 | bash | delete requires confirmation | test passes | `cd frontend && npx vitest run src/__tests__/Settings.test.jsx -t "confirm"` | literal |  |  |
+| ISC-47 | manual | confirmed delete removes the row | row disappears and the account is gone | browser run: admin signs in, settings "Users", Delete, confirm | derived: user-removal |  |  |
+
+## Harness
+
+```yaml
+surface: web
+targets:
+  local: http://localhost:5173
+  prod: https://qassistant.alacritycore.com
+launch: npm run start:dev
+ready: curl -sf -o /dev/null http://localhost:5173/
+ready_timeout: 120s
+doctor: curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:3001/api/auth/login -H 'Content-Type: application/json' -d '{}'
+drive: interceptor
+identity: an administrator account and a throwaway test account; credentials entered at run time, never stored in this ISA
+seed: POST /api/auth/register with the test account's email and password
+isolation: serial
+evidence: ./.harness/evidence
+teardown: stop the processes launch started (backend nodemon and Vite), leaving the Docker stack untouched
+```
+
+## Decisions
+
+- 2026-12-14 09:30: Seeded from the repository rather than scaffolded from a prompt, because QAssistant predates this ISA. Sources: README.md, package.json, docker-compose.yml, frontend/vite.config.js, the last 30 git commits, the `backend/src` and `frontend/src` trees, and the existing vitest suites. ISCs ISC-1..ISC-38 are seeded from existing test names and code surfaces; ISC-39..ISC-47 are the user-administration feature requested by the principal on 2026-12-14.
+- 2026-12-14 09:30: The ladder is inferred from the README and repository and is not confirmed direction until the principal restates it. The seed found no explicit vision prose; L1 is assembled from the README's features, architecture and API sections without adding ambition those sources do not state.
+- 2026-12-14 09:30: User administration is specified as administrator-only, with cascade deletion of the removed user's conversations, folders, AI providers, TTS providers and MCP servers, and no self-deletion. This is the safe default; the principal may widen or narrow it at Restate.
+- 2026-12-14 09:45: Criteria ISC-12, ISC-13, ISC-17, ISC-18, ISC-19, ISC-20 and ISC-47 have manual rows because the repository has no automated coverage for the chat SSE endpoint, provider resolution or the first-send path; the browser run named in each row is the probe.
+- 2026-12-14 09:45: Seed-generated draft. Run `Skill('ISA', 'interview me on /home/steve/QAssistant/ISA.md')` to fill Principles, refine Vision and the Ideal State ladder, and audit Criteria.
+- 2026-12-14 09:45: Absence review skipped for the seed draft (it runs with the ratification pass, once the ladder is confirmed); advisory key set so the gap is visible rather than silent.
+- 2026-12-14 09:50: Probes run against the seeded criteria. Backend 154/157 pass; the 3 failures are all in `tts.test.js` (`client.textToSpeech.stream is not a function`, an SDK/mock version drift), so ISC-1 and ISC-32 remain open. Frontend 18/24 pass; the Login submit-shell and MainChat speak tests fail, so ISC-34 and ISC-36 remain open; the build and MarkdownRenderer probes pass.
+- 2026-12-14 09:50: ISC-12, ISC-13, ISC-17, ISC-18, ISC-19 and ISC-20 remain open — their probes are manual browser runs that need the Harness launch and were not run this turn.
+- 2026-12-14 09:50: ISC-39, ISC-40, ISC-41, ISC-42, ISC-43, ISC-44, ISC-45, ISC-46 and ISC-47 remain open — F7 UserAdministration is not built; the build awaits the principal's go-ahead on the seeded direction.
+- 2026-12-14 09:30: restate skipped — principal: "go for it" (approval to build F7 with the recorded defaults).
+
+## Verification
+
+- ISC-2: `frontend vite build` 2026-12-14 — exit 0, `dist/index.html` emitted in 452ms.
+- ISC-3: `curl -I https://qassistant.alacritycore.com/` 2026-12-14 — HTTP 200, `text/html`.
+- ISC-4: `curl /api/conversations` without a token 2026-12-14 — 401.
+- ISC-5..ISC-10: `backend auth.test.js` 2026-12-14 — all auth tests pass (154/157 suite).
+- ISC-11: `conversations.test.js -t "Conversation CRUD"` 2026-12-14 — pass.
+- ISC-14: `titleGeneration.test.js -t "LLM-generated title"` 2026-12-14 — pass.
+- ISC-15: `titleGeneration.test.js -t "fallback"` 2026-12-14 — pass.
+- ISC-16: `generatePrompt.test.js` 2026-12-14 — pass.
+- ISC-21..ISC-22: `folders.test.js` 2026-12-14 — pass.
+- ISC-23..ISC-24: `mcpClient.test.js` 2026-12-14 — pass.
+- ISC-25..ISC-26: `tools.test.js` 2026-12-14 — pass.
+- ISC-27..ISC-28: `mcpServers.test.js` 2026-12-14 — pass.
+- ISC-29..ISC-30: `aiProviders.test.js` 2026-12-14 — pass.
+- ISC-31: `ttsProviders.test.js` 2026-12-14 — pass.
+- ISC-33: `Login.test.jsx -t "register mode"` 2026-12-14 — pass.
+- ISC-35: `MainChat.test.jsx -t "auto-play TTS toggle"` 2026-12-14 — pass.
+- ISC-37..ISC-38: `MarkdownRenderer.test.jsx` 2026-12-14 — 7/7 pass.

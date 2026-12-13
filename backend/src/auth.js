@@ -8,10 +8,11 @@ const UserSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
   password: { type: String }, // Made optional for OAuth users
   googleId: { type: String, unique: true, sparse: true }, // Allow null/undefined for non-google users
+  isAdmin: { type: Boolean, default: false },
   createdAt: { type: Date, default: Date.now }
 });
 
-const User = mongoose.model('User', UserSchema);
+export const User = mongoose.model('User', UserSchema);
 
 // --- Helper: Hash Password ---
 async function hashPassword(password) {
@@ -74,7 +75,7 @@ export async function register(req, res) {
     await newUser.save();
 
     const token = generateToken(newUser);
-    res.status(201).json({ message: 'User registered successfully', token, user: { id: newUser._id, email: newUser.email } });
+    res.status(201).json({ message: 'User registered successfully', token, user: { id: newUser._id, email: newUser.email, isAdmin: newUser.isAdmin } });
   } catch (error) {
     console.error('Error registering user:', error);
     res.status(500).json({ error: error.message });
@@ -101,7 +102,7 @@ export async function login(req, res) {
     }
 
     const token = generateToken(user);
-    res.json({ message: 'Login successful', token, user: { id: user._id, email: user.email } });
+    res.json({ message: 'Login successful', token, user: { id: user._id, email: user.email, isAdmin: user.isAdmin } });
   } catch (error) {
     console.error('Error logging in:', error);
     res.status(500).json({ error: error.message });
@@ -154,10 +155,24 @@ export async function googleLogin(req, res) {
     }
 
     const token = generateToken(user);
-    res.json({ message: 'Google login successful', token, user: { id: user._id, email: user.email } });
+    res.json({ message: 'Google login successful', token, user: { id: user._id, email: user.email, isAdmin: user.isAdmin } });
   } catch (error) {
     console.error('Detailed Google Auth Error:', error);
     res.status(500).json({ error: 'Google authentication failed' });
+  }
+}
+
+// --- Current User ---
+export async function me(req, res) {
+  try {
+    const user = await User.findById(req.user.id);
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+    res.json({ id: user._id, email: user.email, isAdmin: !!user.isAdmin });
+  } catch (error) {
+    console.error('Error loading current user:', error);
+    res.status(500).json({ error: error.message });
   }
 }
 
@@ -167,8 +182,12 @@ export async function initializeDefaultAdmin() {
     const adminExists = await User.findOne({ email: 'admin' });
     if (!adminExists) {
       const hashedPassword = await hashPassword('admin');
-      await User.create({ email: 'admin', password: hashedPassword });
+      await User.create({ email: 'admin', password: hashedPassword, isAdmin: true });
       console.log('✅ Default admin user created (email: admin, password: admin)');
+    } else if (!adminExists.isAdmin) {
+      adminExists.isAdmin = true;
+      await adminExists.save();
+      console.log('ℹ️ Default admin user promoted to administrator');
     } else {
       console.log('ℹ️ Default admin user already exists');
     }

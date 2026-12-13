@@ -40,6 +40,18 @@ async function resolveProviderConfig(providerId, userId) {
       };
     }
   }
+  // Never silently fall back to the local llama server when the user has an
+  // enabled provider (e.g. DeepSeek). Requests without a providerId, and
+  // conversations pointing at a since-deleted provider, resolve here.
+  const fallbackProvider = await AiProvider.findOne({ userId, enabled: true }).sort({ createdAt: 1 });
+  if (fallbackProvider) {
+    return {
+      baseUrl: fallbackProvider.baseUrl,
+      apiKey: fallbackProvider.apiKey,
+      model: fallbackProvider.models.length > 0 ? fallbackProvider.models[0] : MODELS.REFLEX,
+      providerId: fallbackProvider._id
+    };
+  }
   return {
     baseUrl: LLAMA_BASE_URL,
     apiKey: '',

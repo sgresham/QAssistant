@@ -9,7 +9,8 @@ import { createMcpExpressApp } from '@modelcontextprotocol/express';
 import { McpServer } from '@modelcontextprotocol/server';
 import { NodeStreamableHTTPServerTransport } from '@modelcontextprotocol/node';
 import * as z from 'zod/v4';
-import { authenticateToken, initializeDefaultAdmin, register, login, googleLogin } from './auth.js';
+import { authenticateToken, initializeDefaultAdmin, register, login, googleLogin, me } from './auth.js';
+import { requireAdmin, listUsers, deleteUser } from './users.js';
 import { Folder, Conversation, dbConnected, McpServer as McpServerModel } from './db.js';
 import { getFolders, createFolder, updateFolder, deleteFolder } from './folders.js';
 import {
@@ -71,6 +72,7 @@ mongoose.connection.once('open', () => {
 app.post('/api/auth/register', register);
 app.post('/api/auth/login', login);
 app.post('/api/auth/google', googleLogin);
+app.get('/api/auth/me', authenticateToken, me);
 
 // --- Folder API Endpoints (Protected) ---
 app.get('/api/folders', authenticateToken, getFolders);
@@ -111,6 +113,10 @@ app.delete('/api/tts-providers/:id', authenticateToken, deleteTtsProvider);
 
 // --- TTS Speak Endpoint (Protected) ---
 app.post('/api/tts/speak', authenticateToken, speak);
+
+// --- User Administration (Protected, admin only) ---
+app.get('/api/users', authenticateToken, requireAdmin, listUsers);
+app.delete('/api/users/:id', authenticateToken, requireAdmin, deleteUser);
 
 // ==========================================
 // MCP INTEGRATION START (Streamable HTTP - Stateful)

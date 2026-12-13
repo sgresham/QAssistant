@@ -59,7 +59,21 @@ function App() {
     }
   }, [token]);
 
-  // Register logout handler for 401/403 responses from api helper
+  // Refresh the signed-in user so flags added later (isAdmin) reach existing sessions.
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    apiGet('/api/auth/me')
+      .then((fresh) => {
+        if (cancelled) return;
+        setUser(fresh);
+        localStorage.setItem('user', JSON.stringify(fresh));
+      })
+      .catch(() => { /* 401 already logs out through the api helper */ });
+    return () => { cancelled = true; };
+  }, [token]);
+
+  // Register logout handler for 401 responses from api helper
   useEffect(() => {
     setOnUnauthorized(handleLogout);
   }, []);
@@ -250,13 +264,34 @@ function App() {
   };
 
   const handleSendMessage = async (message) => {
-    if (!message.trim() || !activeConversationId) return;
+    if (!message.trim()) return;
+
+    // A fresh login has no active conversation. Create one on the first send
+    // instead of silently dropping the message.
+    let conversationId = activeConversationId;
+    let history = chatHistory;
+    if (!conversationId) {
+      try {
+        const data = await apiPost(`${API_URL}/conversations`, {});
+        conversationId = data._id;
+        setActiveConversationId(conversationId);
+        const systemMsg = data.messages?.find(m => m.role === 'system');
+        history = systemMsg
+          ? [{ role: 'system', content: systemMsg.content }]
+          : [{ role: 'system', content: 'You are a helpful AI assistant.' }];
+        setChatHistory(history);
+        await fetchConversations();
+      } catch (error) {
+        console.error("Failed to start new chat", error);
+        return;
+      }
+    }
 
     const userMessage = { role: 'user', content: message };
     setChatHistory((prev) => [...prev, userMessage]);
     setLoading(true);
 
-    const messagesToSend = [...chatHistory, userMessage];
+    const messagesToSend = [...history, userMessage];
 
     try {
       const response = await fetch(`${API_URL}/chat`, {
@@ -266,7 +301,7 @@ function App() {
           'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({
-          conversationId: activeConversationId,
+          conversationId: conversationId,
           messages: messagesToSend,
           modelMode: modelMode,
           lastModel: lastModel,
@@ -387,6 +422,7 @@ function App() {
           onAiProvidersChange={fetchAiProviders}
           ttsProviders={ttsProviders}
           onTtsProvidersChange={fetchTtsProviders}
+          user={user}
         />
       ) : (
         <MainChat
