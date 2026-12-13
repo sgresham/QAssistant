@@ -80,3 +80,6 @@ frontend/public/build/
 .aider*
 .cssjunk
 cloudflare.ini
+
+.env.old
+.harness/
