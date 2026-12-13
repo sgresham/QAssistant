@@ -3,10 +3,10 @@ project: QAssistant
 name: QAssistant
 task: "Project ISA — QAssistant"
 phase: scoping
-progress: 71/81
+progress: 72/82
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T10:24:00+11:00
+updated: 2026-12-14T10:33:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -200,6 +200,7 @@ Reach: / → Messages & Email header "Connect Google" ; / → Messages & Email l
 - [x] ISC-79: The Calendar card merges Google events with local events.
 - [x] ISC-80: Google data endpoints require a stored connection for the signed-in account.
 - [x] ISC-81: Anti: every requested Google scope is read-only.
+- [x] ISC-82: Anti: the consent URL does not merge previously granted scopes.
 
 ## Test Strategy
 
@@ -286,6 +287,7 @@ Reach: / → Messages & Email header "Connect Google" ; / → Messages & Email l
 | ISC-79 | bash | calendar merges Google events | Google item visible | `cd frontend && npx vitest run src/__tests__/CalendarCard.test.jsx -t "google events"` | literal |  |  |
 | ISC-80 | bash | endpoints refuse without a connection | 409 | `cd backend && npx vitest run src/__tests__/google.test.js -t "not connected"` | literal |  |  |
 | ISC-81 | bash | scopes are read-only | no write scope | `cd backend && npx vitest run src/__tests__/google.test.js -t "read-only scopes"` | literal |  |  |
+| ISC-82 | bash | consent URL does not merge prior grants | no include_granted_scopes | `cd backend && npx vitest run src/__tests__/google.test.js -t "does not merge"` | literal |  |  |
 
 ## Harness
 
@@ -337,6 +339,7 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 10:20: F10 GoogleData added on the principal's request to populate the portal from Gmail, Google Calendar and Google Keep (Errata ERR-20261213-232123-c1ee). Principal's choices: Gmail and Calendar first, Keep staged for a later pass; Steve is the Workspace admin for gresham.id.au; Keep gets its own Notes card later. External prerequisites: the OAuth client needs the Calendar read-only scope on its consent screen and `https://qassistant.alacritycore.com/api/google/callback` as an authorized redirect URI.
 - 2026-12-14 10:23: F10 phase 1 built and verified: server-side consent flow with offline access, AES-256-GCM token storage, status, Gmail and Calendar endpoints, and portal cards that show live Gmail and merged Google Calendar events. Backend 180/183 and frontend 39/45, with only the known pre-existing failures. The real consent needs the two Google Console settings above before the Connect Google button can complete. Not deployed yet.
 - 2026-12-14 10:24: Shipped on the principal's "ship": both images rebuilt and both containers restarted. Live check: public HTTPS 200 serving bundle `index-DzEgHG-J.js`; `/api/google/status` returns `connected: false`; `/api/google/connect` returns an accounts.google.com URL with `access_type=offline`, `prompt=consent`, both read-only scopes and the public callback; `/api/google/gmail` returns 409 unconnected; anonymous status returns 401.
+- 2026-12-14 10:32: The principal connected steve@gresham.id.au. Server-side check: token stored encrypted; Gmail returned 200 with 5 unread; Calendar returned 200 with 10 upcoming events. The granted scope set was broader than requested because `include_granted_scopes=true` merged scopes previously granted to the OAuth client; ISC-82 was added and the flag removed so the next consent stores a read-only-only token. The principal will reconnect after the next deploy.
 
 ## Verification
 
@@ -384,6 +387,7 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - ISC-79: `CalendarCard.test.jsx -t "google events"` 2026-12-14 — pass (8/8 calendar suite).
 - ISC-80: `google.test.js -t "not connected"` 2026-12-14 — pass (409).
 - ISC-81: `google.test.js -t "read-only scopes"` 2026-12-14 — pass.
+- ISC-82: `google.test.js -t "does not merge"` 2026-12-14 — pass (8/8 Google suite).
 
 ## Status
 

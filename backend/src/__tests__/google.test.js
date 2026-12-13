@@ -58,6 +58,12 @@ describe('Google data connection', () => {
     expect(url.searchParams.get('state')).toBeTruthy();
   });
 
+  it('does not merge previously granted scopes', async () => {
+    const { buildConsentUrl } = await googleModule();
+    const url = new URL(buildConsentUrl(testUser._id.toString()));
+    expect(url.searchParams.get('include_granted_scopes')).toBeNull();
+  });
+
   it('encrypts the stored refresh token', async () => {
     const { storeGoogleTokens, decryptToken } = await googleModule();
     await storeGoogleTokens(testUser._id, {
