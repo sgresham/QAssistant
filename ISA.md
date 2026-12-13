@@ -6,7 +6,7 @@ phase: scoping
 progress: 41/51
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T09:56:00+11:00
+updated: 2026-12-14T09:57:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -252,6 +252,7 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 09:52: Shipped on the principal's "ship": the backend image was rebuilt and its container restarted. Live check: a throwaway account was registered, deleted through `DELETE /api/users/:id`, and its token then returned 401 "Account no longer exists" on `/api/auth/me` and `/api/conversations`; the account count returned to 6 with no test account left.
 - 2026-12-14 09:54: refined: F7 extended with ISC-49, ISC-50 and ISC-51 on the principal's request to show last login dates on the user cards (Errata ERR-20261213-225459-97df). Accounts without a recorded login will show "Not recorded" until their next sign-in; no historical backfill is possible.
 - 2026-12-14 09:56: ISC-49, ISC-50 and ISC-51 built, each test seen failing before the change and passing after; full backend 163/166 and frontend 23/29 with only the known pre-existing failures. Not deployed yet.
+- 2026-12-14 09:57: Shipped on the principal's "ship": both images rebuilt and both containers restarted. Live check: public HTTPS 200 serving bundle `index-CDpcVznT.js`; an admin login stamped `lastLoginAt` within two minutes and `GET /api/users` returned it; six accounts listed with one recorded login, Steve's card awaiting his next sign-in.
 
 ## Verification
 
