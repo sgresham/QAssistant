@@ -98,6 +98,23 @@ describe('User administration', () => {
     });
   });
 
+  describe('revocation', () => {
+    it('deleted account token is rejected', async () => {
+      const user = await createUser('revoked@test.com', false);
+      const token = tokenFor(user);
+      await user.deleteOne();
+
+      const { authenticateToken } = await import('../auth.js');
+      const req = { headers: { authorization: `Bearer ${token}` } };
+      const res = mockRes();
+      let called = false;
+      await authenticateToken(req, res, () => { called = true; });
+
+      expect(called).toBe(false);
+      expect(res.statusCode).toBe(401);
+    });
+  });
+
   describe('delete user', () => {
     it('cascade', async () => {
       const admin = await createUser('cascade-admin@test.com', true);

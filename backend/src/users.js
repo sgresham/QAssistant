@@ -5,7 +5,7 @@ import { Folder, Conversation, AiProvider, TtsProvider, McpServer } from './db.j
 // Middleware: the authenticated user must hold the administrator flag.
 export async function requireAdmin(req, res, next) {
   try {
-    const user = await User.findById(req.user?.id);
+    const user = req.dbUser || await User.findById(req.user?.id);
     if (!user) {
       return res.status(401).json({ error: 'User not found' });
     }

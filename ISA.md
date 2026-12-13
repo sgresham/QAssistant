@@ -3,7 +3,7 @@ project: QAssistant
 name: QAssistant
 task: "Project ISA — QAssistant"
 phase: scoping
-progress: 37/47
+progress: 38/48
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
 updated: 2026-12-14T09:46:00+11:00
@@ -151,6 +151,7 @@ Reach: / → sidebar profile → settings "Users" ; settings "Users" → button 
 - [x] ISC-45: The Users section is hidden from a non-admin.
 - [x] ISC-46: Deleting a user from the section requires confirmation.
 - [x] ISC-47: A confirmed delete removes the row from the list.
+- [x] ISC-48: A token minted for a deleted account is rejected with 401.
 
 ## Test Strategy
 
@@ -203,6 +204,7 @@ Reach: / → sidebar profile → settings "Users" ; settings "Users" → button 
 | ISC-45 | bash | Users section is hidden from non-admins | test passes | `cd frontend && npx vitest run src/__tests__/Settings.test.jsx -t "non-admin"` | literal |  |  |
 | ISC-46 | bash | delete requires confirmation | test passes | `cd frontend && npx vitest run src/__tests__/Settings.test.jsx -t "confirm"` | literal |  |  |
 | ISC-47 | manual | confirmed delete removes the row | row disappears and the account is gone | browser run: admin signs in, settings "Users", Delete, confirm | derived: user-removal |  |  |
+| ISC-48 | bash | deleted account token is rejected | 401 | `cd backend && npx vitest run src/__tests__/users.test.js -t "deleted account"` | literal |  |  |
 
 ## Harness
 
@@ -239,6 +241,8 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 09:45: Independent review and fresh-agent acceptance are unavailable on this host: `Review.ts` reports the codex CLI not installed and no Google API key, and Interceptor reports `INTERCEPTOR_TEST_CONTEXT_ID` unset. The builder-run Chromium captures stand in for the local acceptance pass; the principal's acceptance or waiver, and the review waiver, are owed before deploy.
 - 2026-12-14 09:45: Finding: the legacy `admin` account's email is literally `admin`, which the login form's `type="email"` validation rejects, so the promoted default account cannot sign in through the UI. The dev acceptance used a valid-email admin account instead. At deploy, mark `steve@gresham.id.au` as administrator.
 - 2026-12-14 09:46: Shipped on the principal's "ship": `docker compose up -d --build` rebuilt both images and restarted both containers; `steve@gresham.id.au` was set `isAdmin` in production. Live checks: public HTTPS 200 serving bundle `index-uf9OA8cB.js`; `/api/auth/login` and `/api/auth/me` report `isAdmin: true` for the admin account; `GET /api/users` returns 7 accounts with Steve's account admin; anonymous `GET /api/users` returns 401.
+- 2026-12-14 09:48: refined: F7 extended with ISC-48 on the principal's "yes" — `authenticateToken` will verify the account still exists on every protected request, so a deleted account's token is rejected immediately instead of remaining valid until its 24-hour expiry. `requireAdmin` and `/api/auth/me` reuse the same lookup.
+- 2026-12-14 09:49: ISC-48 built and its test seen failing before the change, then passing; the full backend suite is 161/164 with only the known TTS failures. Not deployed yet.
 
 ## Verification
 
@@ -262,6 +266,7 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - ISC-39..ISC-43: `backend users.test.js` 2026-12-14 — 6/6 pass (admin gate, list, no secrets, cascade, self-delete refused).
 - ISC-44..ISC-46: `frontend Settings.test.jsx` 2026-12-14 — 4/4 pass (admin section, non-admin hidden, confirmation, row removal).
 - ISC-47: headless Chromium run 2026-12-14 — Users section listed 3 accounts, deleted a throwaway account after confirmation, 2 remained; captures `users-desktop.png`, `users-desktop-after-delete.png`, `users-phone.png` in `.harness/evidence/`.
+- ISC-48: `users.test.js -t "deleted account"` 2026-12-14 — pass; full backend 161/164 (the 3 pre-existing TTS failures).
 
 ## Status
 

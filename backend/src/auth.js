@@ -34,8 +34,8 @@ function generateToken(user) {
   );
 }
 
-// --- Middleware: Verify Token ---
-export function authenticateToken(req, res, next) {
+// --- Middleware: Verify Token and the account it names ---
+export async function authenticateToken(req, res, next) {
   const authHeader = req.headers['authorization'];
   const token = authHeader && authHeader.split(' ')[1]; // Bearer TOKEN
 
@@ -44,13 +44,25 @@ export function authenticateToken(req, res, next) {
   }
 
   const secret = process.env.JWT_SECRET || 'default_secret_key_change_in_production';
-  jwt.verify(token, secret, (err, user) => {
-    if (err) {
-      return res.status(401).json({ error: 'Invalid or expired token' });
+  let payload;
+  try {
+    payload = jwt.verify(token, secret);
+  } catch (err) {
+    return res.status(401).json({ error: 'Invalid or expired token' });
+  }
+
+  try {
+    const account = await User.findById(payload.id);
+    if (!account) {
+      return res.status(401).json({ error: 'Account no longer exists' });
     }
-    req.user = user;
+    req.user = payload;
+    req.dbUser = account;
     next();
-  });
+  } catch (error) {
+    console.error('Error checking account:', error);
+    res.status(500).json({ error: error.message });
+  }
 }
 
 // --- Auth Endpoints ---
@@ -165,7 +177,7 @@ export async function googleLogin(req, res) {
 // --- Current User ---
 export async function me(req, res) {
   try {
-    const user = await User.findById(req.user.id);
+    const user = req.dbUser || await User.findById(req.user.id);
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
