@@ -3,10 +3,10 @@ project: QAssistant
 name: QAssistant
 task: "Project ISA — QAssistant"
 phase: scoping
-progress: 28/47
+progress: 37/47
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T09:50:00+11:00
+updated: 2026-12-14T09:45:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -142,15 +142,15 @@ Reach: / → heading "Login" ; / → chat view "Send a message"
 Why: The administrator must be able to see who has an account and remove one, and removal must take that person's data with it.
 Reach: / → sidebar profile → settings "Users" ; settings "Users" → button "Delete"
 
-- [ ] ISC-39: A signed-in non-admin receives 403 from the user list endpoint.
-- [ ] ISC-40: An administrator sees every registered account in the user list.
-- [ ] ISC-41: The user list omits password material.
-- [ ] ISC-42: Deleting a user removes every record that user owns.
-- [ ] ISC-43: An administrator cannot delete their own account (400).
-- [ ] ISC-44: The Users section renders in settings for an administrator.
-- [ ] ISC-45: The Users section is hidden from a non-admin.
-- [ ] ISC-46: Deleting a user from the section requires confirmation.
-- [ ] ISC-47: A confirmed delete removes the row from the list.
+- [x] ISC-39: A signed-in non-admin receives 403 from the user list endpoint.
+- [x] ISC-40: An administrator sees every registered account in the user list.
+- [x] ISC-41: The user list omits password material.
+- [x] ISC-42: Deleting a user removes every record that user owns.
+- [x] ISC-43: An administrator cannot delete their own account (400).
+- [x] ISC-44: The Users section renders in settings for an administrator.
+- [x] ISC-45: The Users section is hidden from a non-admin.
+- [x] ISC-46: Deleting a user from the section requires confirmation.
+- [x] ISC-47: A confirmed delete removes the row from the list.
 
 ## Test Strategy
 
@@ -235,6 +235,9 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 09:50: ISC-12, ISC-13, ISC-17, ISC-18, ISC-19 and ISC-20 remain open — their probes are manual browser runs that need the Harness launch and were not run this turn.
 - 2026-12-14 09:50: ISC-39, ISC-40, ISC-41, ISC-42, ISC-43, ISC-44, ISC-45, ISC-46 and ISC-47 remain open — F7 UserAdministration is not built; the build awaits the principal's go-ahead on the seeded direction.
 - 2026-12-14 09:30: restate skipped — principal: "go for it" (approval to build F7 with the recorded defaults).
+- 2026-12-14 09:45: F7 built and verified. Backend `users.test.js` 6/6 and frontend `Settings.test.jsx` 4/4 pass; full backend 160/163 (the 3 TTS failures above), frontend 22/28 (the 6 pre-existing Login/MainChat failures). A headless Chromium run against the local dev database listed every account as an admin, deleted a throwaway account with confirmation, and showed the row gone at 1440px and 390px widths; captures in `.harness/evidence/`.
+- 2026-12-14 09:45: Independent review and fresh-agent acceptance are unavailable on this host: `Review.ts` reports the codex CLI not installed and no Google API key, and Interceptor reports `INTERCEPTOR_TEST_CONTEXT_ID` unset. The builder-run Chromium captures stand in for the local acceptance pass; the principal's acceptance or waiver, and the review waiver, are owed before deploy.
+- 2026-12-14 09:45: Finding: the legacy `admin` account's email is literally `admin`, which the login form's `type="email"` validation rejects, so the promoted default account cannot sign in through the UI. The dev acceptance used a valid-email admin account instead. At deploy, mark `steve@gresham.id.au` as administrator.
 
 ## Verification
 
@@ -255,3 +258,6 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - ISC-33: `Login.test.jsx -t "register mode"` 2026-12-14 — pass.
 - ISC-35: `MainChat.test.jsx -t "auto-play TTS toggle"` 2026-12-14 — pass.
 - ISC-37..ISC-38: `MarkdownRenderer.test.jsx` 2026-12-14 — 7/7 pass.
+- ISC-39..ISC-43: `backend users.test.js` 2026-12-14 — 6/6 pass (admin gate, list, no secrets, cascade, self-delete refused).
+- ISC-44..ISC-46: `frontend Settings.test.jsx` 2026-12-14 — 4/4 pass (admin section, non-admin hidden, confirmation, row removal).
+- ISC-47: headless Chromium run 2026-12-14 — Users section listed 3 accounts, deleted a throwaway account after confirmation, 2 remained; captures `users-desktop.png`, `users-desktop-after-delete.png`, `users-phone.png` in `.harness/evidence/`.
