@@ -6,7 +6,7 @@ phase: scoping
 progress: 78/88
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T10:38:00+11:00
+updated: 2026-12-14T10:39:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -360,6 +360,7 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 10:34: Shipped on the principal's "ship": the backend image was rebuilt and its container restarted. Live check: public HTTPS 200; the consent URL is on accounts.google.com with `access_type=offline`, `prompt=consent`, only the Gmail and Calendar read-only scopes, the public callback, and no `include_granted_scopes`. The principal's next Connect Google replaces the broad token.
 - 2026-12-14 10:37: F11 ConnectedServices added on the principal's request (Errata ERR-20261213-233702-4a6b) after the portal no longer offered a reconnect action once Google was connected. Settings will list each service with its state, offer Reconnect through the consent flow, and offer Disconnect that revokes the token at the provider and clears the stored connection after confirmation.
 - 2026-12-14 10:38: F11 built and verified: Settings lists connected services with state and scopes, Reconnect starts the consent flow, and Disconnect confirms, revokes the refresh token at Google, and clears the account's stored fields. Backend 184/187 and frontend 43/49, with only the known pre-existing failures. Not deployed yet.
+- 2026-12-14 10:39: Shipped on the principal's "ship": both images rebuilt and both containers restarted. Live check: public HTTPS 200 serving bundle `index-B4ukGI-R.js`; `/api/connections` returns Google with its connection state; `DELETE /api/google/connection` returns 200; anonymous connections returns 401.
 
 ## Verification
 
