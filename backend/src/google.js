@@ -57,23 +57,8 @@ export function buildConsentUrl(userId) {
 }
 
 export async function storeGoogleTokens(userId, tokens) {
-  const user = await User.findById(userId);
-  if (!user) return;
-
   const update = { googleScopes: tokens.scope || SCOPES.join(' ') };
   if (tokens.refresh_token) {
-    if (user.googleRefreshToken) {
-      try {
-        const previous = decryptToken(user.googleRefreshToken);
-        if (previous !== tokens.refresh_token) {
-          await fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(previous)}`, {
-            method: 'POST'
-          });
-        }
-      } catch (error) {
-        console.error('Could not revoke the previous Google token:', error.message);
-      }
-    }
     update.googleRefreshToken = encryptToken(tokens.refresh_token);
     update.googleConnectedAt = new Date();
   }

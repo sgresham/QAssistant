@@ -3,10 +3,10 @@ project: QAssistant
 name: QAssistant
 task: "Project ISA — QAssistant"
 phase: scoping
-progress: 78/88
+progress: 80/90
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T10:39:00+11:00
+updated: 2026-12-14T10:42:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -201,6 +201,8 @@ Reach: / → Messages & Email header "Connect Google" ; / → Messages & Email l
 - [x] ISC-80: Google data endpoints require a stored connection for the signed-in account.
 - [x] ISC-81: Anti: every requested Google scope is read-only.
 - [x] ISC-82: Anti: the consent URL does not merge previously granted scopes.
+- [x] ISC-89: Storing a replacement refresh token does not revoke the stored grant.
+- [x] ISC-90: The messages card stays connected when its data fetch fails.
 
 ### F11 · ConnectedServices
 Why: A connected service must be visible and controllable from Settings, so it can be refreshed or removed without hunting for a button.
@@ -305,6 +307,8 @@ Reach: / → settings "Connected Services" ; / → settings button "Reconnect" ;
 | ISC-86 | bash | disconnect revokes the token | revoke URL called | `cd backend && npx vitest run src/__tests__/google.test.js -t "revokes"` | literal |  |  |
 | ISC-87 | bash | disconnect clears the connection | fields unset | `cd backend && npx vitest run src/__tests__/google.test.js -t "clears"` | literal |  |  |
 | ISC-88 | bash | disconnect asks for confirmation | confirm called | `cd frontend && npx vitest run src/__tests__/Settings.test.jsx -t "confirmation"` | literal |  |  |
+| ISC-89 | bash | replacement token is not revoked | no revoke call | `cd backend && npx vitest run src/__tests__/google.test.js -t "does not revoke the replacement"` | literal |  |  |
+| ISC-90 | bash | card stays connected when data fails | Gmail badge, no Connect | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "stays connected"` | literal |  |  |
 
 ## Harness
 
@@ -361,6 +365,7 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 10:37: F11 ConnectedServices added on the principal's request (Errata ERR-20261213-233702-4a6b) after the portal no longer offered a reconnect action once Google was connected. Settings will list each service with its state, offer Reconnect through the consent flow, and offer Disconnect that revokes the token at the provider and clears the stored connection after confirmation.
 - 2026-12-14 10:38: F11 built and verified: Settings lists connected services with state and scopes, Reconnect starts the consent flow, and Disconnect confirms, revokes the refresh token at Google, and clears the account's stored fields. Backend 184/187 and frontend 43/49, with only the known pre-existing failures. Not deployed yet.
 - 2026-12-14 10:39: Shipped on the principal's "ship": both images rebuilt and both containers restarted. Live check: public HTTPS 200 serving bundle `index-B4ukGI-R.js`; `/api/connections` returns Google with its connection state; `DELETE /api/google/connection` returns 200; anonymous connections returns 401.
+- 2026-12-14 10:42: Bug found after the principal's reconnect (Errata ERR-20261213-234155-c3b4): `storeGoogleTokens` revoked the previous refresh token when a replacement arrived, and Google's revoke invalidates the whole client grant, so the new token died immediately with `invalid_grant`. Fixed by removing the revoke-on-store; Disconnect still revokes. The portal also keeps the connected state and shows an error instead of reverting to the sample card when the data fetch fails. Both changes verified: Google 12/12 and Portal 9/9; backend 185/188 and frontend 44/50 with only the known pre-existing failures. Not deployed yet.
 
 ## Verification
 
@@ -412,6 +417,8 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - ISC-83..ISC-85: `Settings.test.jsx` 2026-12-14 — 9/9 pass (connection list, reconnect, disconnect).
 - ISC-86..ISC-87: `google.test.js -t "revokes"` and `-t "clears"` 2026-12-14 — 11/11 pass.
 - ISC-88: `Settings.test.jsx -t "confirmation"` 2026-12-14 — pass.
+- ISC-89: `google.test.js -t "does not revoke the replacement"` 2026-12-14 — pass (12/12 Google suite).
+- ISC-90: `Portal.test.jsx -t "stays connected"` 2026-12-14 — pass (9/9 portal suite).
 
 ## Status
 

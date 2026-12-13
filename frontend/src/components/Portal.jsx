@@ -60,6 +60,7 @@ function Portal({ user, onOpenChat }) {
   const [newTodo, setNewTodo] = useState('');
   const [error, setError] = useState('');
   const [google, setGoogle] = useState({ connected: false, messages: [], events: [] });
+  const [googleError, setGoogleError] = useState('');
 
   useEffect(() => {
     fetchTodos();
@@ -71,15 +72,23 @@ function Portal({ user, onOpenChat }) {
       const status = await apiGet('/api/google/status');
       if (!status.connected) {
         setGoogle({ connected: false, messages: [], events: [] });
+        setGoogleError('');
         return;
       }
-      const [messages, events] = await Promise.all([
-        apiGet('/api/google/gmail'),
-        apiGet('/api/google/calendar')
-      ]);
-      setGoogle({ connected: true, messages, events });
+      try {
+        const [messages, events] = await Promise.all([
+          apiGet('/api/google/gmail'),
+          apiGet('/api/google/calendar')
+        ]);
+        setGoogle({ connected: true, messages, events });
+        setGoogleError('');
+      } catch (err) {
+        console.error('Failed to load Google data:', err);
+        setGoogle({ connected: true, messages: [], events: [] });
+        setGoogleError('Google is connected, but its data could not be loaded. Reconnect from Settings.');
+      }
     } catch (err) {
-      console.error('Failed to load Google data:', err);
+      console.error('Failed to load Google status:', err);
     }
   };
 
@@ -163,6 +172,7 @@ function Portal({ user, onOpenChat }) {
               <span className="placeholder-badge">Sample</span>
             )}
           </div>
+          {googleError && <div className="error-message">{googleError}</div>}
           {google.connected ? (
             google.messages.length === 0 ? (
               <p className="empty-state">No unread messages.</p>

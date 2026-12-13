@@ -89,6 +89,21 @@ describe('Daily portal', () => {
     expect(screen.getByText('Gmail')).toBeInTheDocument();
   });
 
+  it('stays connected when data fails', async () => {
+    apiGet.mockImplementation((url) => {
+      if (url === '/api/google/status') return Promise.resolve({ connected: true });
+      if (url === '/api/google/gmail') return Promise.reject(new Error('failed'));
+      if (url === '/api/google/calendar') return Promise.resolve([]);
+      return Promise.resolve([]);
+    });
+
+    renderPortal();
+
+    expect(await screen.findByText(/data could not be loaded/)).toBeInTheDocument();
+    expect(screen.getByText('Gmail')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Connect Google' })).not.toBeInTheDocument();
+  });
+
   it('offers a connect action when not connected', async () => {
     apiGet.mockImplementation((url) => {
       if (url === '/api/google/status') return Promise.resolve({ connected: false });

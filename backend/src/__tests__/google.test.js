@@ -183,6 +183,19 @@ describe('Google data connection', () => {
     expect(user.googleConnectedAt).toBeUndefined();
   });
 
+  it('does not revoke the replacement token', async () => {
+    const { storeGoogleTokens, decryptToken } = await googleModule();
+    await storeGoogleTokens(testUser._id, { refresh_token: 'old-token' });
+    const fetchMock = vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({}) }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await storeGoogleTokens(testUser._id, { refresh_token: 'new-token' });
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    const user = await getUserModel().findById(testUser._id);
+    expect(decryptToken(user.googleRefreshToken)).toBe('new-token');
+  });
+
   it('requests only read-only scopes', async () => {
     const { SCOPES } = await googleModule();
     expect(SCOPES).toHaveLength(2);
