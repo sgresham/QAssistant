@@ -4,6 +4,7 @@ import Sidebar from './components/Sidebar';
 import MainChat from './components/MainChat';
 import Login from './components/Login';
 import Settings from './components/Settings';
+import Portal from './components/Portal';
 import './App.css';
 
 const API_URL = `/api`;
@@ -12,7 +13,7 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [modelMode, setModelMode] = useState('auto');
   const [lastModel, setLastModel] = useState('');
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => window.innerWidth < 720);
   const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'light');
   const [sidebarPosition, setSidebarPosition] = useState(() => localStorage.getItem('sidebarPosition') || 'left');
 
@@ -46,7 +47,7 @@ function App() {
   const [autoPlayTts, setAutoPlayTts] = useState(() => localStorage.getItem('autoPlayTts') === 'true');
 
   // View State
-  const [activeView, setActiveView] = useState('chat'); // 'chat' or 'settings'
+  const [activeView, setActiveView] = useState('portal'); // 'portal', 'chat' or 'settings'
 
   // Ref for streaming index
   const streamingRef = useRef(null);
@@ -136,6 +137,7 @@ function App() {
   const handleLogin = (userData, authToken) => {
     setUser(userData);
     setToken(authToken);
+    setActiveView('portal');
   };
 
   const handleLogout = () => {
@@ -153,7 +155,7 @@ function App() {
     setTtsProviders([]);
     setActiveTtsProviderId(null);
     setAutoPlayTts(false);
-    setActiveView('chat');
+    setActiveView('portal');
   };
 
   const startNewChat = async (folderId = null) => {
@@ -410,6 +412,7 @@ function App() {
         user={user}
         onLogout={handleLogout}
         onOpenSettings={handleOpenSettings}
+        onOpenPortal={() => setActiveView('portal')}
         activeView={activeView}
       />
       {activeView === 'settings' ? (
@@ -424,6 +427,8 @@ function App() {
           onTtsProvidersChange={fetchTtsProviders}
           user={user}
         />
+      ) : activeView === 'portal' ? (
+        <Portal user={user} onOpenChat={() => setActiveView('chat')} />
       ) : (
         <MainChat
           chatHistory={chatHistory}

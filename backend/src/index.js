@@ -43,6 +43,7 @@ import {
   deleteTtsProvider
 } from './ttsProviders.js';
 import { speak } from './tts.js';
+import { getTodos, createTodo, updateTodo, deleteTodo } from './todos.js';
 
 // 1. Set up __dirname for ES Modules
 const __filename = fileURLToPath(import.meta.url);
@@ -117,6 +118,12 @@ app.post('/api/tts/speak', authenticateToken, speak);
 // --- User Administration (Protected, admin only) ---
 app.get('/api/users', authenticateToken, requireAdmin, listUsers);
 app.delete('/api/users/:id', authenticateToken, requireAdmin, deleteUser);
+
+// --- Todos (Protected) ---
+app.get('/api/todos', authenticateToken, getTodos);
+app.post('/api/todos', authenticateToken, createTodo);
+app.put('/api/todos/:id', authenticateToken, updateTodo);
+app.delete('/api/todos/:id', authenticateToken, deleteTodo);
 
 // ==========================================
 // MCP INTEGRATION START (Streamable HTTP - Stateful)

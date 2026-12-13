@@ -1382,3 +1382,226 @@ body {
 .app-container.theme-high-contrast .mcp-disabled .mcp-server-actions::before {
   color: #666;
 }
+
+/* Sidebar Home */
+.sidebar-home {
+  padding: 0.75rem 0.75rem 0;
+}
+
+.sidebar.collapsed .sidebar-home {
+  padding: 0.75rem 0.5rem 0;
+}
+
+.home-btn {
+  width: 100%;
+  background-color: #2f4058;
+}
+
+/* Daily portal */
+.portal-container {
+  flex: 1;
+  padding: 2rem;
+  overflow-y: auto;
+  background-color: #f9f9f9;
+  order: 2;
+}
+
+.portal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.portal-header h1 {
+  margin: 0;
+  font-size: 1.7rem;
+  color: #2c3e50;
+}
+
+.portal-subtitle {
+  margin: 0.35rem 0 0;
+  color: #777;
+}
+
+.portal-chat-btn {
+  flex-shrink: 0;
+}
+
+.portal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.portal-card {
+  background-color: #fff;
+  border-radius: 10px;
+  padding: 1.25rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  min-width: 0;
+}
+
+.portal-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.portal-card-header h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: #333;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.portal-section-icon {
+  color: #3498db;
+}
+
+.placeholder-badge {
+  flex-shrink: 0;
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background-color: #eef4fb;
+  color: #2b6cb0;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.portal-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.portal-list li {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.portal-item-title {
+  color: #333;
+  font-size: 0.92rem;
+}
+
+.portal-item-meta {
+  color: #888;
+  font-size: 0.78rem;
+}
+
+.portal-count {
+  color: #888;
+  font-size: 0.8rem;
+  flex-shrink: 0;
+}
+
+.todo-form {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.todo-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid #d6d6d6;
+  border-radius: 6px;
+  font-size: 0.9rem;
+}
+
+.todo-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.todo-item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.todo-item.completed .todo-text {
+  text-decoration: line-through;
+  color: #999;
+}
+
+.todo-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: #333;
+  font-size: 0.92rem;
+}
+
+.todo-toggle,
+.todo-delete {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #8a94a6;
+  display: flex;
+  padding: 2px;
+}
+
+.todo-delete:hover {
+  color: #d9534f;
+}
+
+@media (max-width: 720px) {
+  .portal-container {
+    padding: 1rem;
+  }
+
+  .portal-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.app-container.theme-subtle-dark .portal-container {
+  background-color: #1e1e2e;
+}
+
+.app-container.theme-subtle-dark .portal-card {
+  background-color: #2a2a3a;
+  box-shadow: none;
+}
+
+.app-container.theme-subtle-dark .portal-header h1,
+.app-container.theme-subtle-dark .portal-card-header h2,
+.app-container.theme-subtle-dark .portal-item-title,
+.app-container.theme-subtle-dark .todo-text {
+  color: #e6e6f0;
+}
+
+.app-container.theme-high-contrast .portal-container {
+  background-color: #000;
+}
+
+.app-container.theme-high-contrast .portal-card {
+  background-color: #111;
+  border: 1px solid #444;
+  box-shadow: none;
+}
+
+.app-container.theme-high-contrast .portal-header h1,
+.app-container.theme-high-contrast .portal-card-header h2,
+.app-container.theme-high-contrast .portal-item-title,
+.app-container.theme-high-contrast .todo-text {
+  color: #fff;
+}

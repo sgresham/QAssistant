@@ -3,10 +3,10 @@ project: QAssistant
 name: QAssistant
 task: "Project ISA — QAssistant"
 phase: scoping
-progress: 41/51
+progress: 51/61
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T09:57:00+11:00
+updated: 2026-12-14T10:09:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -34,7 +34,7 @@ QAssistant is a self-hosted, full-stack AI chat application for a small set of k
 
 At its best the app behaves like a working assistant, not a chat window. A question streams back token by token over SSE; before answering, the backend assembles one system prompt from the folder's stored prompt, the user's long-term Honcho memory and temporal context, attaches the available built-in and MCP tools, and runs the model/tool loop for up to five iterations. Each conversation stores its own system-prompt snapshot and hash at creation, keeps its full message history, and gets an auto-generated title. Users organise conversations into folders with per-folder system prompts, pick from their configured AI providers and models, and can switch themes and sidebar position. Text-to-speech reads assistant messages aloud through the user's ElevenLabs provider.
 
-The app also exposes its own MCP server for external clients and connects out to user-configured MCP servers. It refuses to be a public consumer product: there is no billing, no mobile app, no sharing, no organisation tenancy and no role system beyond the administrator who can see and remove registered accounts. The one-sentence test of done: an invited person signs in, asks a question, gets a streamed answer that remembers the thread and uses a tool when useful, and the administrator can remove that person's account and know their data went with it.
+The app also exposes its own MCP server for external clients and connects out to user-configured MCP servers. Above the conversation view sits a daily portal: the first screen after sign-in gathers important messages and email, LinkedIn activity, news worth reading and the user's own to-do list into one page, with the chat assistant one click away. The first three sections are clearly marked placeholders until real integrations land; the to-do list is real, stored per user and survives reloads. It refuses to be a public consumer product: there is no billing, no mobile app, no sharing, no organisation tenancy and no role system beyond the administrator who can see and remove registered accounts. The one-sentence test of done: an invited person signs in, sees what needs them on the portal, asks a question, gets a streamed answer that remembers the thread and uses a tool when useful, and the administrator can remove that person's account and know their data went with it.
 
 ## Problem
 
@@ -156,6 +156,21 @@ Reach: / → sidebar profile → settings "Users" ; settings "Users" → button 
 - [x] ISC-50: The user list returns each account's last login time.
 - [x] ISC-51: The Users card labels each account with its last login date, or "Not recorded" when absent.
 
+### F8 · DailyPortal
+Why: The first screen should show Steve what needs him now instead of waiting for a question.
+Reach: / → portal sections "Messages & Email", "LinkedIn", "News", "To-dos" ; / → nav "Chat"
+
+- [x] ISC-52: Signing in opens the portal as the default view.
+- [x] ISC-53: The portal shows four sections: Messages & Email, LinkedIn, News, To-dos.
+- [x] ISC-54: The three integration sections show sample cards marked as placeholders.
+- [x] ISC-55: A nav control switches from the portal to the chat view.
+- [x] ISC-56: The To-dos section lets the user add a task.
+- [x] ISC-57: A user's tasks persist across reloads.
+- [x] ISC-58: The To-dos section lets the user mark a task complete.
+- [x] ISC-59: The To-dos section lets the user delete a task.
+- [x] ISC-60: Another user's tasks are never returned.
+- [x] ISC-61: The portal has no horizontal overflow at 1440px or 390px.
+
 ## Test Strategy
 
 | isc | type | check | threshold | tool | anchors_to | severity | tier |
@@ -211,6 +226,16 @@ Reach: / → sidebar profile → settings "Users" ; settings "Users" → button 
 | ISC-49 | bash | successful login records last login time | timestamp within 5s of login | `cd backend && npx vitest run src/__tests__/auth.test.js -t "last login"` | literal |  |  |
 | ISC-50 | bash | user list returns last login time | field present | `cd backend && npx vitest run src/__tests__/users.test.js -t "last login"` | literal |  |  |
 | ISC-51 | bash | user card shows last login date | date text or "Not recorded" | `cd frontend && npx vitest run src/__tests__/Settings.test.jsx -t "last login"` | literal |  |  |
+| ISC-52 | manual | sign-in opens the portal by default | four portal sections visible | browser run: sign in and land on `/` | derived: landing-view |  |  |
+| ISC-53 | bash | portal renders four sections | four headings | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "four sections"` | literal |  |  |
+| ISC-54 | bash | integration sections are marked placeholders | three placeholder badges | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "placeholder"` | literal |  |  |
+| ISC-55 | bash | portal nav opens the chat view | callback fires | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "chat nav"` | literal |  |  |
+| ISC-56 | bash | todo can be added from the portal | task appears in the list | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "adds a task"` | literal |  |  |
+| ISC-57 | bash | tasks persist per user | reload returns the task | `cd backend && npx vitest run src/__tests__/todos.test.js -t "persists"` | literal |  |  |
+| ISC-58 | bash | todo can be marked complete | task shows completed | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "completes a task"` | literal |  |  |
+| ISC-59 | bash | todo can be deleted | task leaves the list | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "deletes a task"` | literal |  |  |
+| ISC-60 | bash | another user's tasks are never returned | empty list | `cd backend && npx vitest run src/__tests__/todos.test.js -t "another user"` | literal |  |  |
+| ISC-61 | manual | portal has no horizontal overflow | scrollWidth ≤ clientWidth at 1440 and 390 | browser run: measure the portal at both widths | derived: responsive |  |  |
 
 ## Harness
 
@@ -253,6 +278,8 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 09:54: refined: F7 extended with ISC-49, ISC-50 and ISC-51 on the principal's request to show last login dates on the user cards (Errata ERR-20261213-225459-97df). Accounts without a recorded login will show "Not recorded" until their next sign-in; no historical backfill is possible.
 - 2026-12-14 09:56: ISC-49, ISC-50 and ISC-51 built, each test seen failing before the change and passing after; full backend 163/166 and frontend 23/29 with only the known pre-existing failures. Not deployed yet.
 - 2026-12-14 09:57: Shipped on the principal's "ship": both images rebuilt and both containers restarted. Live check: public HTTPS 200 serving bundle `index-CDpcVznT.js`; an admin login stamped `lastLoginAt` within two minutes and `GET /api/users` returned it; six accounts listed with one recorded login, Steve's card awaiting his next sign-in.
+- 2026-12-14 10:04: F8 DailyPortal added on the principal's request to make QAssistant a daily-visit site (Errata ERR-20261213-230546-f9c5). Principal's choices: the portal becomes the landing view, the To-dos section is functional and per-user, and the other three sections show sample cards. The project ladder's L3 and L2 are unchanged; L1 gained the portal paragraph and F8 carries the new work's ideal state.
+- 2026-12-14 10:09: F8 built and verified: portal landing view with four sections, three Sample placeholders, a functional per-user todo list (backend model, routes and 5 tests), Portal/Chat navigation, and a sidebar that starts collapsed under 720px. Backend 168/171 and frontend 29/35, with only the known pre-existing failures; the browser run at 1440px and 390px showed no overflow and no console errors, captures in `.harness/evidence/portal-*.png`. Not deployed yet.
 
 ## Verification
 
@@ -280,6 +307,16 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - ISC-49: `auth.test.js -t "last login"` 2026-12-14 — pass; full backend 163/166 (the 3 pre-existing TTS failures).
 - ISC-50: `users.test.js -t "last login"` 2026-12-14 — pass.
 - ISC-51: `Settings.test.jsx` 2026-12-14 — 5/5 pass; full frontend 23/29 (the 6 pre-existing Login/MainChat failures).
+- ISC-52: headless Chromium 2026-12-14 — sign-in landed on the portal with the greeting and four sections; capture `portal-desktop.png`.
+- ISC-53: `Portal.test.jsx -t "four sections"` 2026-12-14 — pass (6/6 portal suite).
+- ISC-54: `Portal.test.jsx -t "placeholder"` 2026-12-14 — pass; the browser run counted 3 Sample badges.
+- ISC-55: `Portal.test.jsx -t "chat nav"` 2026-12-14 — pass.
+- ISC-56: `Portal.test.jsx -t "adds a task"` 2026-12-14 — pass; the browser run added two tasks.
+- ISC-57: `todos.test.js -t "persists"` 2026-12-14 — pass (5/5 todo suite).
+- ISC-58: `Portal.test.jsx -t "completes a task"` 2026-12-14 — pass; the browser run showed one completed task.
+- ISC-59: `Portal.test.jsx -t "deletes a task"` 2026-12-14 — pass; the browser run deleted a task.
+- ISC-60: `todos.test.js -t "another user"` 2026-12-14 — pass.
+- ISC-61: headless Chromium 2026-12-14 — document scrollWidth equalled innerWidth at 1440px and 390px; capture `portal-phone.png`.
 
 ## Status
 

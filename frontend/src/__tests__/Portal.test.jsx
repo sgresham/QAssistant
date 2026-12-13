@@ -1,0 +1,86 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import Portal from '../components/Portal';
+import { apiGet, apiPost, apiPut, apiDelete } from '../api';
+
+vi.mock('../api', () => ({
+  apiGet: vi.fn(),
+  apiPost: vi.fn(),
+  apiPut: vi.fn(),
+  apiDelete: vi.fn(),
+}));
+
+const todo = {
+  _id: 't1',
+  text: 'Renew registration',
+  completed: false,
+  createdAt: '2026-12-14T08:00:00.000Z',
+};
+
+function renderPortal(onOpenChat = () => {}) {
+  return render(<Portal user={{ email: 'steve@test.com' }} onOpenChat={onOpenChat} />);
+}
+
+describe('Daily portal', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    apiGet.mockResolvedValue([todo]);
+  });
+
+  it('shows four sections', async () => {
+    renderPortal();
+    await screen.findByText('To-dos');
+    expect(screen.getByText('Messages & Email')).toBeInTheDocument();
+    expect(screen.getByText('LinkedIn')).toBeInTheDocument();
+    expect(screen.getByText('News')).toBeInTheDocument();
+    expect(screen.getByText('To-dos')).toBeInTheDocument();
+  });
+
+  it('marks integration sections as placeholders', async () => {
+    renderPortal();
+    await screen.findByText('To-dos');
+    expect(screen.getAllByText('Sample')).toHaveLength(3);
+  });
+
+  it('chat nav opens the chat view', async () => {
+    const onOpenChat = vi.fn();
+    renderPortal(onOpenChat);
+    await screen.findByText('To-dos');
+    fireEvent.click(screen.getByRole('button', { name: 'Chat' }));
+    expect(onOpenChat).toHaveBeenCalled();
+  });
+
+  it('adds a task', async () => {
+    apiPost.mockResolvedValue({ _id: 't2', text: 'Call the bank', completed: false });
+    renderPortal();
+    await screen.findByText('Renew registration');
+
+    fireEvent.change(screen.getByPlaceholderText('Add a task'), { target: { value: 'Call the bank' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
+    await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/api/todos', { text: 'Call the bank' }));
+    expect(await screen.findByText('Call the bank')).toBeInTheDocument();
+  });
+
+  it('completes a task', async () => {
+    apiPut.mockResolvedValue({ ...todo, completed: true });
+    renderPortal();
+    await screen.findByText('Renew registration');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mark complete' }));
+
+    await waitFor(() => expect(apiPut).toHaveBeenCalledWith('/api/todos/t1', { completed: true }));
+    expect(await screen.findByRole('button', { name: 'Mark incomplete' })).toBeInTheDocument();
+  });
+
+  it('deletes a task', async () => {
+    apiDelete.mockResolvedValue({ message: 'Task deleted' });
+    renderPortal();
+    await screen.findByText('Renew registration');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete task' }));
+
+    await waitFor(() => expect(apiDelete).toHaveBeenCalledWith('/api/todos/t1'));
+    await waitFor(() => expect(screen.queryByText('Renew registration')).not.toBeInTheDocument());
+  });
+});

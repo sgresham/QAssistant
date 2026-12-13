@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
 import '../App.css'; 
-import { FaCog, FaChevronLeft, FaChevronRight, FaFolder, FaPencilAlt, FaTrash, FaTimes, FaPlus } from 'react-icons/fa';
+import { FaCog, FaChevronLeft, FaChevronRight, FaFolder, FaPencilAlt, FaTrash, FaTimes, FaPlus, FaHome } from 'react-icons/fa';
 
 function Sidebar({ 
   conversations, 
   folders,
   activeConversationId, 
-  onNewChat, 
-  onLoadConversation, 
+  onNewChat,
+  onOpenPortal,
+  onLoadConversation,
   onDeleteConversation,
   onRenameConversation,
   isCollapsed, 
@@ -70,6 +71,11 @@ function Sidebar({
 
   return (
     <div className={`sidebar ${isCollapsed ? 'collapsed' : ''}`}>
+      <div className="sidebar-home">
+        <button onClick={onOpenPortal} className="new-chat-btn home-btn" title="Portal">
+          {isCollapsed ? <FaHome /> : <><FaHome /> Portal</>}
+        </button>
+      </div>
       <div className="sidebar-header">
         <button onClick={() => onNewChat(null)} className="new-chat-btn">
           {isCollapsed ? <FaPlus /> : <><FaPlus /> New Chat</>}
