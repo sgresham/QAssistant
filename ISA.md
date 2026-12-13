@@ -6,7 +6,7 @@ phase: scoping
 progress: 84/94
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T10:48:00+11:00
+updated: 2026-12-14T10:50:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -378,6 +378,7 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 10:45: The principal reconnected. Server-side check: the refresh succeeds; the granted scopes are exactly `gmail.readonly` and `calendar.readonly`; Gmail returned 200 with 3 unread; Calendar returned 200 with 10 upcoming events, first "take abby to gym". The connection is healthy with a read-only token.
 - 2026-12-14 10:46: F9 extended with ISC-91..ISC-94 on the principal's request (Errata ERR-20261213-234656-55bf): calendar items will show a starting time and duration below the date; the local event form captures an optional start time and duration; Google events derive both from their start/end, and all-day items read "All day".
 - 2026-12-14 10:48: The time extension is built and verified: local events capture an optional start time and duration through the form; each card row shows the date with the time and duration beneath it; Google timed events derive both from start/end; all-day items read "All day" or the day count for ranges. Backend 186/189 and frontend 46/52, with only the known pre-existing failures. Not deployed yet.
+- 2026-12-14 10:50: Shipped on the principal's "ship": both images rebuilt and both containers restarted. Live check: public HTTPS 200 serving bundle `index-Bk_-P1kJ.js`; a calendar event created with `startTime: "09:30"` and `durationMinutes: 90` returned both fields (201) and was deleted (200).
 
 ## Verification
 
