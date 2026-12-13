@@ -6,7 +6,7 @@ phase: scoping
 progress: 37/47
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T09:45:00+11:00
+updated: 2026-12-14T09:46:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -238,6 +238,7 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 09:45: F7 built and verified. Backend `users.test.js` 6/6 and frontend `Settings.test.jsx` 4/4 pass; full backend 160/163 (the 3 TTS failures above), frontend 22/28 (the 6 pre-existing Login/MainChat failures). A headless Chromium run against the local dev database listed every account as an admin, deleted a throwaway account with confirmation, and showed the row gone at 1440px and 390px widths; captures in `.harness/evidence/`.
 - 2026-12-14 09:45: Independent review and fresh-agent acceptance are unavailable on this host: `Review.ts` reports the codex CLI not installed and no Google API key, and Interceptor reports `INTERCEPTOR_TEST_CONTEXT_ID` unset. The builder-run Chromium captures stand in for the local acceptance pass; the principal's acceptance or waiver, and the review waiver, are owed before deploy.
 - 2026-12-14 09:45: Finding: the legacy `admin` account's email is literally `admin`, which the login form's `type="email"` validation rejects, so the promoted default account cannot sign in through the UI. The dev acceptance used a valid-email admin account instead. At deploy, mark `steve@gresham.id.au` as administrator.
+- 2026-12-14 09:46: Shipped on the principal's "ship": `docker compose up -d --build` rebuilt both images and restarted both containers; `steve@gresham.id.au` was set `isAdmin` in production. Live checks: public HTTPS 200 serving bundle `index-uf9OA8cB.js`; `/api/auth/login` and `/api/auth/me` report `isAdmin: true` for the admin account; `GET /api/users` returns 7 accounts with Steve's account admin; anonymous `GET /api/users` returns 401.
 
 ## Verification
 
@@ -261,3 +262,8 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - ISC-39..ISC-43: `backend users.test.js` 2026-12-14 — 6/6 pass (admin gate, list, no secrets, cascade, self-delete refused).
 - ISC-44..ISC-46: `frontend Settings.test.jsx` 2026-12-14 — 4/4 pass (admin section, non-admin hidden, confirmation, row removal).
 - ISC-47: headless Chromium run 2026-12-14 — Users section listed 3 accounts, deleted a throwaway account after confirmation, 2 remained; captures `users-desktop.png`, `users-desktop-after-delete.png`, `users-phone.png` in `.harness/evidence/`.
+
+## Status
+
+- acceptance: waived 2026-12-14 — principal: "ship" (builder captures in `.harness/evidence/`).
+- review: waived 2026-12-14 — principal: "ship"; Review.ts reviewer unavailable (no codex CLI, no Google API key).
