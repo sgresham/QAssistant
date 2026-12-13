@@ -6,7 +6,7 @@ phase: scoping
 progress: 71/81
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T10:23:00+11:00
+updated: 2026-12-14T10:24:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -336,6 +336,7 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 10:17: Shipped on the principal's "ship": both images rebuilt and both containers restarted. Live check: public HTTPS 200 serving bundle `index-BJGvR_Kf.js`; `/api/calendar-events` GET 200, POST 201 with `recurring: true` for a birthday, list returned one, DELETE 200, and the list returned zero after cleanup.
 - 2026-12-14 10:20: F10 GoogleData added on the principal's request to populate the portal from Gmail, Google Calendar and Google Keep (Errata ERR-20261213-232123-c1ee). Principal's choices: Gmail and Calendar first, Keep staged for a later pass; Steve is the Workspace admin for gresham.id.au; Keep gets its own Notes card later. External prerequisites: the OAuth client needs the Calendar read-only scope on its consent screen and `https://qassistant.alacritycore.com/api/google/callback` as an authorized redirect URI.
 - 2026-12-14 10:23: F10 phase 1 built and verified: server-side consent flow with offline access, AES-256-GCM token storage, status, Gmail and Calendar endpoints, and portal cards that show live Gmail and merged Google Calendar events. Backend 180/183 and frontend 39/45, with only the known pre-existing failures. The real consent needs the two Google Console settings above before the Connect Google button can complete. Not deployed yet.
+- 2026-12-14 10:24: Shipped on the principal's "ship": both images rebuilt and both containers restarted. Live check: public HTTPS 200 serving bundle `index-DzEgHG-J.js`; `/api/google/status` returns `connected: false`; `/api/google/connect` returns an accounts.google.com URL with `access_type=offline`, `prompt=consent`, both read-only scopes and the public callback; `/api/google/gmail` returns 409 unconnected; anonymous status returns 401.
 
 ## Verification
 
