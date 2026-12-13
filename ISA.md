@@ -6,7 +6,7 @@ phase: scoping
 progress: 61/71
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T10:16:00+11:00
+updated: 2026-12-14T10:17:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -308,6 +308,7 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 10:10: Shipped on the principal's "ship": both images rebuilt and both containers restarted. Live check: public HTTPS 200 serving bundle `index-BzQfmb2Q.js`; `/api/todos` GET 200, POST 201, list returned one, DELETE 200, list returned zero after the throwaway task was removed.
 - 2026-12-14 10:14: F9 Calendar added on the principal's request for Today, This week and This month groups plus yearly reminders for birthdays, anniversaries and school holidays (Errata ERR-20261213-231426-c486). Principal's choices: events and reminders are functional per user; the three groups sit in one portal card.
 - 2026-12-14 10:16: F9 built and verified: calendar card with the three groups, add/delete events, yearly recurring reminders, and per-user storage through GET/POST/DELETE `/api/calendar-events` with 5 backend tests and 7 component tests. Backend 173/176 and frontend 36/42, with only the known pre-existing failures; the browser run at 1440px and 390px grouped each event once with no overflow, captures in `.harness/evidence/calendar-*.png`. Not deployed yet.
+- 2026-12-14 10:17: Shipped on the principal's "ship": both images rebuilt and both containers restarted. Live check: public HTTPS 200 serving bundle `index-BJGvR_Kf.js`; `/api/calendar-events` GET 200, POST 201 with `recurring: true` for a birthday, list returned one, DELETE 200, and the list returned zero after cleanup.
 
 ## Verification
 
