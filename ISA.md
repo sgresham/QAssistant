@@ -199,7 +199,7 @@ Reach: / → Messages & Email header "Connect Google" ; / → Messages & Email l
 - [x] ISC-78: The Messages & Email card lists the connected account's unread messages.
 - [x] ISC-79: The Calendar card merges Google events with local events.
 - [x] ISC-80: Google data endpoints require a stored connection for the signed-in account.
-- [x] ISC-81: Anti: only read-only Gmail and Calendar scopes are requested.
+- [x] ISC-81: Anti: every requested Google scope is read-only.
 
 ## Test Strategy
 
