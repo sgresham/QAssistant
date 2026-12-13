@@ -6,7 +6,7 @@ phase: scoping
 progress: 87/97
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T10:53:00+11:00
+updated: 2026-12-14T10:55:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -387,6 +387,7 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 10:50: Shipped on the principal's "ship": both images rebuilt and both containers restarted. Live check: public HTTPS 200 serving bundle `index-Bk_-P1kJ.js`; a calendar event created with `startTime: "09:30"` and `durationMinutes: 90` returned both fields (201) and was deleted (200).
 - 2026-12-14 10:52: F10 extended with ISC-95..ISC-97 on the principal's request to finish the Keep section (Errata ERR-20261213-235232-4756). Keep uses a Workspace service account with domain-wide delegation and the `keep.readonly` scope, impersonating the signed-in user; a Notes card on the portal lists the notes. External prerequisites: enable the Keep API, create the service account JSON key, and authorize its client ID for `keep.readonly` in the Admin console; the key is mounted read-only at `/run/credentials/google/google-keep-sa.json`.
 - 2026-12-14 10:53: The Keep section is built and verified with tests: the backend impersonates the signed-in user through the service account and returns non-trashed notes; the portal Notes card lists titles and updated dates and shows a setup state when no key is present. Backend 188/191 and frontend 48/54, with only the known pre-existing failures. Not deployed; the live card waits on the service account key and its Admin-console delegation.
+- 2026-12-14 10:55: Shipped on the principal's "ship": both images rebuilt and both containers restarted, with the credentials folder mounted read-only. Live check: public HTTPS 200 serving bundle `index-BqmM6fVS.js`; `GET /api/google/keep` returns 409 "Google Keep is not configured" until the service account key is added; anonymous returns 401.
 
 ## Verification
 
