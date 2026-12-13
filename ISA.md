@@ -6,7 +6,7 @@ phase: scoping
 progress: 38/48
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T09:46:00+11:00
+updated: 2026-12-14T09:52:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -243,6 +243,7 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 09:46: Shipped on the principal's "ship": `docker compose up -d --build` rebuilt both images and restarted both containers; `steve@gresham.id.au` was set `isAdmin` in production. Live checks: public HTTPS 200 serving bundle `index-uf9OA8cB.js`; `/api/auth/login` and `/api/auth/me` report `isAdmin: true` for the admin account; `GET /api/users` returns 7 accounts with Steve's account admin; anonymous `GET /api/users` returns 401.
 - 2026-12-14 09:48: refined: F7 extended with ISC-48 after the principal asked whether a JWT can be revoked when its user is deleted and answered "yes" (Errata ERR-20261213-225012-2c7c) — `authenticateToken` verifies the account still exists on every protected request, so a deleted account's token is rejected immediately instead of remaining valid until its 24-hour expiry. `requireAdmin` and `/api/auth/me` reuse the same lookup.
 - 2026-12-14 09:49: ISC-48 built and its test seen failing before the change, then passing; the full backend suite is 161/164 with only the known TTS failures. Not deployed yet.
+- 2026-12-14 09:52: Shipped on the principal's "ship": the backend image was rebuilt and its container restarted. Live check: a throwaway account was registered, deleted through `DELETE /api/users/:id`, and its token then returned 401 "Account no longer exists" on `/api/auth/me` and `/api/conversations`; the account count returned to 6 with no test account left.
 
 ## Verification
 
