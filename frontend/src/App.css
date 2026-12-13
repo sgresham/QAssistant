@@ -1683,10 +1683,22 @@ body {
   font-size: 0.88rem;
 }
 
-.calendar-date {
+.calendar-meta {
   flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+}
+
+.calendar-date {
   color: #888;
   font-size: 0.75rem;
+}
+
+.calendar-time {
+  color: #98a2b3;
+  font-size: 0.7rem;
 }
 
 @media (max-width: 720px) {

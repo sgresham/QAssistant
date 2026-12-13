@@ -57,6 +57,25 @@ describe('Calendar CRUD', () => {
     expect(res.body.recurring).toBe(false);
   });
 
+  it('stores the start time and duration', async () => {
+    const createCalendarEvent = await importHandler('createCalendarEvent');
+    const req = {
+      body: {
+        title: 'Dentist',
+        date: '2026-12-20',
+        type: 'event',
+        startTime: '09:30',
+        durationMinutes: 90
+      },
+      user: { id: testUser._id.toString() }
+    };
+    const res = mockRes();
+    await createCalendarEvent(req, res);
+    expect(res.statusCode).toBe(201);
+    expect(res.body.startTime).toBe('09:30');
+    expect(res.body.durationMinutes).toBe(90);
+  });
+
   it('persists', async () => {
     const createCalendarEvent = await importHandler('createCalendarEvent');
     const getCalendarEvents = await importHandler('getCalendarEvents');

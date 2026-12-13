@@ -3,10 +3,10 @@ project: QAssistant
 name: QAssistant
 task: "Project ISA — QAssistant"
 phase: scoping
-progress: 80/90
+progress: 84/94
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T10:45:00+11:00
+updated: 2026-12-14T10:48:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -185,6 +185,10 @@ Reach: / → calendar card groups "Today", "This week", "This month" ; / → cal
 - [x] ISC-69: Calendar events persist per user across reloads.
 - [x] ISC-70: Another user's calendar events are never returned.
 - [x] ISC-71: The calendar has no horizontal overflow at 1440px or 390px.
+- [x] ISC-91: Calendar items show their starting time.
+- [x] ISC-92: Calendar items show their duration.
+- [x] ISC-93: The event form captures an optional start time.
+- [x] ISC-94: The event form captures an optional duration.
 
 ### F10 · GoogleData
 Why: The daily portal should show Steve's own Gmail and Google Calendar, not sample cards.
@@ -309,6 +313,10 @@ Reach: / → settings "Connected Services" ; / → settings button "Reconnect" ;
 | ISC-88 | bash | disconnect asks for confirmation | confirm called | `cd frontend && npx vitest run src/__tests__/Settings.test.jsx -t "confirmation"` | literal |  |  |
 | ISC-89 | bash | replacement token is not revoked | no revoke call | `cd backend && npx vitest run src/__tests__/google.test.js -t "does not revoke the replacement"` | literal |  |  |
 | ISC-90 | bash | card stays connected when data fails | Gmail badge, no Connect | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "stays connected"` | literal |  |  |
+| ISC-91 | bash | calendar shows the start time | time label visible | `cd frontend && npx vitest run src/__tests__/CalendarCard.test.jsx -t "start time"` | literal |  |  |
+| ISC-92 | bash | calendar shows the duration | duration label visible | `cd frontend && npx vitest run src/__tests__/CalendarCard.test.jsx -t "duration"` | literal |  |  |
+| ISC-93 | bash | form captures the start time | field stored | `cd backend && npx vitest run src/__tests__/calendar.test.js -t "start time"` | literal |  |  |
+| ISC-94 | bash | form captures the duration | field stored | `cd backend && npx vitest run src/__tests__/calendar.test.js -t "duration"` | literal |  |  |
 
 ## Harness
 
@@ -368,6 +376,8 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 10:42: Bug found after the principal's reconnect (Errata ERR-20261213-234155-c3b4): `storeGoogleTokens` revoked the previous refresh token when a replacement arrived, and Google's revoke invalidates the whole client grant, so the new token died immediately with `invalid_grant`. Fixed by removing the revoke-on-store; Disconnect still revokes. The portal also keeps the connected state and shows an error instead of reverting to the sample card when the data fetch fails. Both changes verified: Google 12/12 and Portal 9/9; backend 185/188 and frontend 44/50 with only the known pre-existing failures. Not deployed yet.
 - 2026-12-14 10:43: Shipped on the principal's "ship": both images rebuilt and both containers restarted. Live check: public HTTPS 200 serving bundle `index-CJrtSIv4.js`; anonymous connections returns 401. The stored token is still dead; the principal's next Reconnect replaces it.
 - 2026-12-14 10:45: The principal reconnected. Server-side check: the refresh succeeds; the granted scopes are exactly `gmail.readonly` and `calendar.readonly`; Gmail returned 200 with 3 unread; Calendar returned 200 with 10 upcoming events, first "take abby to gym". The connection is healthy with a read-only token.
+- 2026-12-14 10:46: F9 extended with ISC-91..ISC-94 on the principal's request (Errata ERR-20261213-234656-55bf): calendar items will show a starting time and duration below the date; the local event form captures an optional start time and duration; Google events derive both from their start/end, and all-day items read "All day".
+- 2026-12-14 10:48: The time extension is built and verified: local events capture an optional start time and duration through the form; each card row shows the date with the time and duration beneath it; Google timed events derive both from start/end; all-day items read "All day" or the day count for ranges. Backend 186/189 and frontend 46/52, with only the known pre-existing failures. Not deployed yet.
 
 ## Verification
 
@@ -421,6 +431,10 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - ISC-88: `Settings.test.jsx -t "confirmation"` 2026-12-14 — pass.
 - ISC-89: `google.test.js -t "does not revoke the replacement"` 2026-12-14 — pass (12/12 Google suite).
 - ISC-90: `Portal.test.jsx -t "stays connected"` 2026-12-14 — pass (9/9 portal suite).
+- ISC-91: `CalendarCard.test.jsx -t "start time"` 2026-12-14 — pass (10/10 calendar suite).
+- ISC-92: `CalendarCard.test.jsx -t "duration"` 2026-12-14 — pass.
+- ISC-93: `calendar.test.js -t "start time"` 2026-12-14 — pass (6/6).
+- ISC-94: `calendar.test.js -t "duration"` 2026-12-14 — pass.
 
 ## Status
 

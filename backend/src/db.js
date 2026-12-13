@@ -121,6 +121,8 @@ const CalendarEventSchema = new mongoose.Schema({
   title: { type: String, required: true, trim: true },
   date: { type: Date, required: true },
   endDate: { type: Date, default: null },
+  startTime: { type: String, default: null },
+  durationMinutes: { type: Number, default: null },
   type: {
     type: String,
     enum: ['event', 'birthday', 'anniversary', 'school_holiday'],

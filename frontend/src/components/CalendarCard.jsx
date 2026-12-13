@@ -69,10 +69,54 @@ function formatDate(value) {
   });
 }
 
+function formatClock(value) {
+  const [hours, minutes] = value.split(':').map(Number);
+  return new Date(2000, 0, 1, hours, minutes).toLocaleTimeString(undefined, {
+    hour: 'numeric',
+    minute: '2-digit'
+  });
+}
+
+function formatDuration(minutes) {
+  if (!minutes) return '';
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return [hours ? `${hours}h` : '', rest ? `${rest}m` : ''].filter(Boolean).join(' ');
+}
+
+function timeLabelFor(event) {
+  if (event.allDay) {
+    return 'All day';
+  }
+  if (event.startTime) {
+    const duration = formatDuration(event.durationMinutes);
+    return duration ? `${formatClock(event.startTime)} · ${duration}` : formatClock(event.startTime);
+  }
+  if (event.source === 'google' && event.date) {
+    const start = new Date(event.date);
+    if (!Number.isNaN(start.getTime())) {
+      const clock = start.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+      const end = event.endDate ? new Date(event.endDate) : null;
+      const minutes = end && !Number.isNaN(end.getTime())
+        ? Math.round((end - start) / 60000)
+        : null;
+      const duration = formatDuration(minutes);
+      return duration ? `${clock} · ${duration}` : clock;
+    }
+  }
+  if (event.endDate) {
+    const start = new Date(event.date);
+    const end = new Date(event.endDate);
+    const days = Math.round((end - start) / 86400000);
+    if (days > 0) return `All day · ${days} day${days === 1 ? '' : 's'}`;
+  }
+  return 'All day';
+}
+
 function CalendarCard({ today = new Date(), googleEvents = [] }) {
   const [events, setEvents] = useState([]);
   const [error, setError] = useState('');
-  const [form, setForm] = useState({ title: '', date: '', type: 'event', endDate: '' });
+  const [form, setForm] = useState({ title: '', date: '', time: '', duration: '', type: 'event', endDate: '' });
 
   useEffect(() => {
     fetchEvents();
@@ -99,6 +143,7 @@ function CalendarCard({ today = new Date(), googleEvents = [] }) {
         endDate: event.end,
         type: 'event',
         recurring: false,
+        allDay: !!event.allDay,
         source: 'google'
       }))
     ];
@@ -123,6 +168,8 @@ function CalendarCard({ today = new Date(), googleEvents = [] }) {
     if (!title || !form.date) return;
 
     const payload = { title, date: form.date, type: form.type };
+    if (form.time) payload.startTime = form.time;
+    if (form.duration) payload.durationMinutes = Number(form.duration);
     if (form.type === 'school_holiday' && form.endDate) {
       payload.endDate = form.endDate;
     }
@@ -130,7 +177,7 @@ function CalendarCard({ today = new Date(), googleEvents = [] }) {
     try {
       const created = await apiPost('/api/calendar-events', payload);
       setEvents((prev) => [...prev, created]);
-      setForm({ title: '', date: '', type: 'event', endDate: '' });
+      setForm({ title: '', date: '', time: '', duration: '', type: 'event', endDate: '' });
       setError('');
     } catch (err) {
       console.error('Failed to add calendar event:', err);
@@ -168,6 +215,21 @@ function CalendarCard({ today = new Date(), googleEvents = [] }) {
           value={form.date}
           onChange={(event) => setForm((prev) => ({ ...prev, date: event.target.value }))}
           aria-label="Event date"
+        />
+        <input
+          type="time"
+          value={form.time}
+          onChange={(event) => setForm((prev) => ({ ...prev, time: event.target.value }))}
+          aria-label="Start time"
+        />
+        <input
+          type="number"
+          min="0"
+          step="15"
+          value={form.duration}
+          onChange={(event) => setForm((prev) => ({ ...prev, duration: event.target.value }))}
+          aria-label="Duration"
+          placeholder="Duration (min)"
         />
         <select
           value={form.type}
@@ -209,7 +271,10 @@ function CalendarCard({ today = new Date(), googleEvents = [] }) {
                       </span>
                     )}
                     <span className="calendar-title">{event.title}</span>
-                    <span className="calendar-date">{formatDate(start)}</span>
+                    <span className="calendar-meta">
+                      <span className="calendar-date">{formatDate(start)}</span>
+                      <span className="calendar-time">{timeLabelFor(event)}</span>
+                    </span>
                     {event.source !== 'google' && (
                       <button
                         type="button"

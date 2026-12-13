@@ -63,6 +63,26 @@ describe('Calendar card', () => {
     expect(within(group('Today')).getByText('Abbey birthday')).toBeInTheDocument();
   });
 
+  it('shows the start time', async () => {
+    apiGet.mockResolvedValue([{
+      _id: 'e7', title: 'Standup', date: '2026-12-02T00:00:00', type: 'event',
+      recurring: false, startTime: '09:30', durationMinutes: 90
+    }]);
+    renderCalendar();
+    await screen.findByText('Standup');
+    expect(screen.getByText(/9:30/)).toBeInTheDocument();
+  });
+
+  it('shows the duration', async () => {
+    apiGet.mockResolvedValue([{
+      _id: 'e7', title: 'Standup', date: '2026-12-02T00:00:00', type: 'event',
+      recurring: false, startTime: '09:30', durationMinutes: 90
+    }]);
+    renderCalendar();
+    await screen.findByText('Standup');
+    expect(screen.getByText(/1h 30m/)).toBeInTheDocument();
+  });
+
   it('shows google events', async () => {
     apiGet.mockResolvedValue([]);
     render(

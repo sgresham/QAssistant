@@ -30,6 +30,14 @@ export async function createCalendarEvent(req, res) {
       return res.status(400).json({ error: 'The end date is invalid' });
     }
 
+    const startTime = typeof req.body.startTime === 'string' && /^\d{2}:\d{2}$/.test(req.body.startTime)
+      ? req.body.startTime
+      : null;
+    const durationValue = Number(req.body.durationMinutes);
+    const durationMinutes = Number.isFinite(durationValue) && durationValue > 0
+      ? durationValue
+      : null;
+
     const recurring = typeof req.body.recurring === 'boolean'
       ? req.body.recurring
       : YEARLY_TYPES.includes(type);
@@ -38,6 +46,8 @@ export async function createCalendarEvent(req, res) {
       title,
       date,
       endDate,
+      startTime,
+      durationMinutes,
       type,
       recurring,
       userId: req.user.id
