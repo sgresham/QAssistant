@@ -265,6 +265,24 @@ describe('login', () => {
     expect(jsonCalls[0].token).toBeDefined();
     expect(jsonCalls[0].user.email).toBe('goodlogin@test.com');
   });
+
+  it('updates last login on successful login', async () => {
+    const User = getUserModel();
+    const plainPass = 'correctpass123';
+    const user = await User.create({
+      email: 'lastlogin@test.com',
+      password: await bcrypt.hash(plainPass, 10),
+    });
+    const req = { body: { email: 'lastlogin@test.com', password: plainPass } };
+    const res = {
+      status: vi.fn().mockReturnThis(),
+      json: vi.fn()
+    };
+    await login(req, res);
+    const updated = await User.findById(user._id);
+    expect(updated.lastLoginAt).toBeInstanceOf(Date);
+    expect(Date.now() - updated.lastLoginAt.getTime()).toBeLessThan(5000);
+  });
 });
 
 describe('googleLogin', () => {

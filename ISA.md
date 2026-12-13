@@ -3,10 +3,10 @@ project: QAssistant
 name: QAssistant
 task: "Project ISA — QAssistant"
 phase: scoping
-progress: 38/48
+progress: 41/51
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T09:52:00+11:00
+updated: 2026-12-14T09:56:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -152,6 +152,9 @@ Reach: / → sidebar profile → settings "Users" ; settings "Users" → button 
 - [x] ISC-46: Deleting a user from the section requires confirmation.
 - [x] ISC-47: A confirmed delete removes the row from the list.
 - [x] ISC-48: A token minted for a deleted account is rejected with 401.
+- [x] ISC-49: A successful login records the current time as the user's last login.
+- [x] ISC-50: The user list returns each account's last login time.
+- [x] ISC-51: The Users card labels each account with its last login date, or "Not recorded" when absent.
 
 ## Test Strategy
 
@@ -205,6 +208,9 @@ Reach: / → sidebar profile → settings "Users" ; settings "Users" → button 
 | ISC-46 | bash | delete requires confirmation | test passes | `cd frontend && npx vitest run src/__tests__/Settings.test.jsx -t "confirm"` | literal |  |  |
 | ISC-47 | manual | confirmed delete removes the row | row disappears and the account is gone | browser run: admin signs in, settings "Users", Delete, confirm | derived: user-removal |  |  |
 | ISC-48 | bash | deleted account token is rejected | 401 | `cd backend && npx vitest run src/__tests__/users.test.js -t "deleted account"` | literal |  |  |
+| ISC-49 | bash | successful login records last login time | timestamp within 5s of login | `cd backend && npx vitest run src/__tests__/auth.test.js -t "last login"` | literal |  |  |
+| ISC-50 | bash | user list returns last login time | field present | `cd backend && npx vitest run src/__tests__/users.test.js -t "last login"` | literal |  |  |
+| ISC-51 | bash | user card shows last login date | date text or "Not recorded" | `cd frontend && npx vitest run src/__tests__/Settings.test.jsx -t "last login"` | literal |  |  |
 
 ## Harness
 
@@ -244,6 +250,8 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 09:48: refined: F7 extended with ISC-48 after the principal asked whether a JWT can be revoked when its user is deleted and answered "yes" (Errata ERR-20261213-225012-2c7c) — `authenticateToken` verifies the account still exists on every protected request, so a deleted account's token is rejected immediately instead of remaining valid until its 24-hour expiry. `requireAdmin` and `/api/auth/me` reuse the same lookup.
 - 2026-12-14 09:49: ISC-48 built and its test seen failing before the change, then passing; the full backend suite is 161/164 with only the known TTS failures. Not deployed yet.
 - 2026-12-14 09:52: Shipped on the principal's "ship": the backend image was rebuilt and its container restarted. Live check: a throwaway account was registered, deleted through `DELETE /api/users/:id`, and its token then returned 401 "Account no longer exists" on `/api/auth/me` and `/api/conversations`; the account count returned to 6 with no test account left.
+- 2026-12-14 09:54: refined: F7 extended with ISC-49, ISC-50 and ISC-51 on the principal's request to show last login dates on the user cards (Errata ERR-20261213-225459-97df). Accounts without a recorded login will show "Not recorded" until their next sign-in; no historical backfill is possible.
+- 2026-12-14 09:56: ISC-49, ISC-50 and ISC-51 built, each test seen failing before the change and passing after; full backend 163/166 and frontend 23/29 with only the known pre-existing failures. Not deployed yet.
 
 ## Verification
 
@@ -268,6 +276,9 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - ISC-44..ISC-46: `frontend Settings.test.jsx` 2026-12-14 — 4/4 pass (admin section, non-admin hidden, confirmation, row removal).
 - ISC-47: headless Chromium run 2026-12-14 — Users section listed 3 accounts, deleted a throwaway account after confirmation, 2 remained; captures `users-desktop.png`, `users-desktop-after-delete.png`, `users-phone.png` in `.harness/evidence/`.
 - ISC-48: `users.test.js -t "deleted account"` 2026-12-14 — pass; full backend 161/164 (the 3 pre-existing TTS failures).
+- ISC-49: `auth.test.js -t "last login"` 2026-12-14 — pass; full backend 163/166 (the 3 pre-existing TTS failures).
+- ISC-50: `users.test.js -t "last login"` 2026-12-14 — pass.
+- ISC-51: `Settings.test.jsx` 2026-12-14 — 5/5 pass; full frontend 23/29 (the 6 pre-existing Login/MainChat failures).
 
 ## Status
 

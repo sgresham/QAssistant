@@ -23,14 +23,15 @@ export async function requireAdmin(req, res, next) {
 // List every registered account without password or OAuth material.
 export async function listUsers(req, res) {
   try {
-    const users = await User.find({}, { email: 1, isAdmin: 1, createdAt: 1 })
+    const users = await User.find({}, { email: 1, isAdmin: 1, createdAt: 1, lastLoginAt: 1 })
       .sort({ createdAt: 1 })
       .lean();
     res.json(users.map((user) => ({
       id: user._id,
       email: user.email,
       isAdmin: !!user.isAdmin,
-      createdAt: user.createdAt
+      createdAt: user.createdAt,
+      lastLoginAt: user.lastLoginAt ? user.lastLoginAt.toISOString() : null
     })));
   } catch (error) {
     console.error('Error listing users:', error);

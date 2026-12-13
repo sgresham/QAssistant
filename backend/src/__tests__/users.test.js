@@ -83,6 +83,21 @@ describe('User administration', () => {
       expect(emails).toEqual(['list-admin@test.com', 'member-one@test.com', 'member-two@test.com']);
     });
 
+    it('returns last login', async () => {
+      const admin = await createUser('lastlogin-admin@test.com', true);
+      const member = await createUser('lastlogin-member@test.com', false);
+      member.lastLoginAt = new Date('2026-12-14T08:00:00.000Z');
+      await member.save();
+
+      const { listUsers } = await import('../users.js');
+      const req = { user: { id: admin._id.toString() } };
+      const res = mockRes();
+      await listUsers(req, res);
+
+      const row = res.body.find((u) => u.email === 'lastlogin-member@test.com');
+      expect(row.lastLoginAt).toBe('2026-12-14T08:00:00.000Z');
+    });
+
     it('no secrets', async () => {
       const admin = await createUser('secrets-admin@test.com', true);
       const { listUsers } = await import('../users.js');

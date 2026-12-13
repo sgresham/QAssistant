@@ -609,6 +609,9 @@ function Settings({ theme, setTheme, sidebarPosition, setSidebarPosition, aiProv
                       {account.isAdmin && <span className="user-badge">Admin</span>}
                     </div>
                     <p className="mcp-url">Joined {new Date(account.createdAt).toLocaleDateString()}</p>
+                    <p className="mcp-headers">
+                      Last login: {account.lastLoginAt ? new Date(account.lastLoginAt).toLocaleString() : 'Not recorded'}
+                    </p>
                   </div>
                   <div className="mcp-server-actions">
                     {account.id === user?.id ? (

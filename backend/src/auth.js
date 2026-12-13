@@ -9,6 +9,7 @@ const UserSchema = new mongoose.Schema({
   password: { type: String }, // Made optional for OAuth users
   googleId: { type: String, unique: true, sparse: true }, // Allow null/undefined for non-google users
   isAdmin: { type: Boolean, default: false },
+  lastLoginAt: { type: Date },
   createdAt: { type: Date, default: Date.now }
 });
 
@@ -83,7 +84,7 @@ export async function register(req, res) {
     }
 
     const hashedPassword = await hashPassword(password);
-    const newUser = new User({ email, password: hashedPassword });
+    const newUser = new User({ email, password: hashedPassword, lastLoginAt: new Date() });
     await newUser.save();
 
     const token = generateToken(newUser);
@@ -112,6 +113,9 @@ export async function login(req, res) {
     if (!isMatch) {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
+
+    user.lastLoginAt = new Date();
+    await user.save();
 
     const token = generateToken(user);
     res.json({ message: 'Login successful', token, user: { id: user._id, email: user.email, isAdmin: user.isAdmin } });
@@ -159,10 +163,11 @@ export async function googleLogin(req, res) {
     if (user) {
       if (!user.googleId) {
         user.googleId = googleId;
-        await user.save();
       }
+      user.lastLoginAt = new Date();
+      await user.save();
     } else {
-      user = new User({ email, googleId, password: null });
+      user = new User({ email, googleId, password: null, lastLoginAt: new Date() });
       await user.save();
     }
 

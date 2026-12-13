@@ -63,6 +63,23 @@ describe('Settings Users section', () => {
     expect(apiGet).not.toHaveBeenCalledWith('/api/users');
   });
 
+  it('shows the last login date', async () => {
+    apiGet.mockImplementation((url) => {
+      if (url === '/api/users') {
+        return Promise.resolve([
+          { ...memberRow, lastLoginAt: '2026-12-14T08:00:00.000Z' },
+          { id: 'u2', email: 'never@test.com', isAdmin: false, createdAt: '2026-01-02T03:04:05.000Z', lastLoginAt: null },
+        ]);
+      }
+      return Promise.resolve([]);
+    });
+
+    renderSettings(adminUser);
+
+    expect((await screen.findAllByText(/last login/i)).length).toBeGreaterThan(0);
+    expect(await screen.findByText(/Not recorded/)).toBeInTheDocument();
+  });
+
   it('asks for confirmation before deleting a user', async () => {
     apiGet.mockImplementation((url) => {
       if (url === '/api/users') return Promise.resolve([memberRow]);
