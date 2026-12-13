@@ -6,7 +6,7 @@ phase: scoping
 progress: 80/90
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T10:43:00+11:00
+updated: 2026-12-14T10:45:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -367,6 +367,7 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 10:39: Shipped on the principal's "ship": both images rebuilt and both containers restarted. Live check: public HTTPS 200 serving bundle `index-B4ukGI-R.js`; `/api/connections` returns Google with its connection state; `DELETE /api/google/connection` returns 200; anonymous connections returns 401.
 - 2026-12-14 10:42: Bug found after the principal's reconnect (Errata ERR-20261213-234155-c3b4): `storeGoogleTokens` revoked the previous refresh token when a replacement arrived, and Google's revoke invalidates the whole client grant, so the new token died immediately with `invalid_grant`. Fixed by removing the revoke-on-store; Disconnect still revokes. The portal also keeps the connected state and shows an error instead of reverting to the sample card when the data fetch fails. Both changes verified: Google 12/12 and Portal 9/9; backend 185/188 and frontend 44/50 with only the known pre-existing failures. Not deployed yet.
 - 2026-12-14 10:43: Shipped on the principal's "ship": both images rebuilt and both containers restarted. Live check: public HTTPS 200 serving bundle `index-CJrtSIv4.js`; anonymous connections returns 401. The stored token is still dead; the principal's next Reconnect replaces it.
+- 2026-12-14 10:45: The principal reconnected. Server-side check: the refresh succeeds; the granted scopes are exactly `gmail.readonly` and `calendar.readonly`; Gmail returned 200 with 3 unread; Calendar returned 200 with 10 upcoming events, first "take abby to gym". The connection is healthy with a read-only token.
 
 ## Verification
 
