@@ -9,6 +9,7 @@ import {
   FaCheckSquare as FaTodo
 } from 'react-icons/fa';
 import { apiGet, apiPost, apiPut, apiDelete } from '../api';
+import CalendarCard from './CalendarCard';
 
 const sampleMessages = [
   { title: 'Service booking due Friday', meta: 'AVIS · 8:12 am' },
@@ -175,6 +176,8 @@ function Portal({ user, onOpenChat }) {
             )}
           </ul>
         </section>
+
+        <CalendarCard />
       </div>
     </div>
   );

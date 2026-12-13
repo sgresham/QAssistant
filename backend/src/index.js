@@ -44,6 +44,7 @@ import {
 } from './ttsProviders.js';
 import { speak } from './tts.js';
 import { getTodos, createTodo, updateTodo, deleteTodo } from './todos.js';
+import { getCalendarEvents, createCalendarEvent, deleteCalendarEvent } from './calendar.js';
 
 // 1. Set up __dirname for ES Modules
 const __filename = fileURLToPath(import.meta.url);
@@ -124,6 +125,11 @@ app.get('/api/todos', authenticateToken, getTodos);
 app.post('/api/todos', authenticateToken, createTodo);
 app.put('/api/todos/:id', authenticateToken, updateTodo);
 app.delete('/api/todos/:id', authenticateToken, deleteTodo);
+
+// --- Calendar (Protected) ---
+app.get('/api/calendar-events', authenticateToken, getCalendarEvents);
+app.post('/api/calendar-events', authenticateToken, createCalendarEvent);
+app.delete('/api/calendar-events/:id', authenticateToken, deleteCalendarEvent);
 
 // ==========================================
 // MCP INTEGRATION START (Streamable HTTP - Stateful)

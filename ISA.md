@@ -3,10 +3,10 @@ project: QAssistant
 name: QAssistant
 task: "Project ISA — QAssistant"
 phase: scoping
-progress: 51/61
+progress: 61/71
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T10:10:00+11:00
+updated: 2026-12-14T10:16:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -171,6 +171,21 @@ Reach: / → portal sections "Messages & Email", "LinkedIn", "News", "To-dos" ; 
 - [x] ISC-60: Another user's tasks are never returned.
 - [x] ISC-61: The portal has no horizontal overflow at 1440px or 390px.
 
+### F9 · Calendar
+Why: Dates that matter — today's commitments, this week's plan, birthdays and holidays — should be visible without opening a separate app.
+Reach: / → calendar card groups "Today", "This week", "This month" ; / → calendar form "Add"
+
+- [x] ISC-62: The portal calendar card groups items as Today, This week or This month.
+- [x] ISC-63: An event dated today appears in the Today group.
+- [x] ISC-64: An event later this week appears in the This week group.
+- [x] ISC-65: An event later this month appears in the This month group.
+- [x] ISC-66: A yearly reminder recurs on its stored month/day.
+- [x] ISC-67: The calendar lets the user add a titled event for a chosen date.
+- [x] ISC-68: The calendar lets the user delete an event.
+- [x] ISC-69: Calendar events persist per user across reloads.
+- [x] ISC-70: Another user's calendar events are never returned.
+- [x] ISC-71: The calendar has no horizontal overflow at 1440px or 390px.
+
 ## Test Strategy
 
 | isc | type | check | threshold | tool | anchors_to | severity | tier |
@@ -236,6 +251,16 @@ Reach: / → portal sections "Messages & Email", "LinkedIn", "News", "To-dos" ; 
 | ISC-59 | bash | todo can be deleted | task leaves the list | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "deletes a task"` | literal |  |  |
 | ISC-60 | bash | another user's tasks are never returned | empty list | `cd backend && npx vitest run src/__tests__/todos.test.js -t "another user"` | literal |  |  |
 | ISC-61 | manual | portal has no horizontal overflow | scrollWidth ≤ clientWidth at 1440 and 390 | browser run: measure the portal at both widths | derived: responsive |  |  |
+| ISC-62 | bash | calendar groups render | three group headings | `cd frontend && npx vitest run src/__tests__/CalendarCard.test.jsx -t "groups"` | literal |  |  |
+| ISC-63 | bash | today event appears in Today | item under Today | `cd frontend && npx vitest run src/__tests__/CalendarCard.test.jsx -t "today"` | literal |  |  |
+| ISC-64 | bash | this-week event appears in This week | item under This week | `cd frontend && npx vitest run src/__tests__/CalendarCard.test.jsx -t "this week"` | literal |  |  |
+| ISC-65 | bash | this-month event appears in This month | item under This month | `cd frontend && npx vitest run src/__tests__/CalendarCard.test.jsx -t "this month"` | literal |  |  |
+| ISC-66 | bash | yearly reminder recurs | birthday appears on its date | `cd frontend && npx vitest run src/__tests__/CalendarCard.test.jsx -t "recurs"` | literal |  |  |
+| ISC-67 | bash | event can be added | POST called | `cd frontend && npx vitest run src/__tests__/CalendarCard.test.jsx -t "adds an event"` | literal |  |  |
+| ISC-68 | bash | event can be deleted | DELETE called | `cd frontend && npx vitest run src/__tests__/CalendarCard.test.jsx -t "deletes an event"` | literal |  |  |
+| ISC-69 | bash | events persist per user | stored then listed | `cd backend && npx vitest run src/__tests__/calendar.test.js -t "persists"` | literal |  |  |
+| ISC-70 | bash | another user's events are never returned | empty list | `cd backend && npx vitest run src/__tests__/calendar.test.js -t "another user"` | literal |  |  |
+| ISC-71 | manual | calendar has no horizontal overflow | scrollWidth ≤ clientWidth at 1440 and 390 | browser run: measure the calendar at both widths | derived: responsive |  |  |
 
 ## Harness
 
@@ -281,6 +306,8 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 10:04: F8 DailyPortal added on the principal's request to make QAssistant a daily-visit site (Errata ERR-20261213-230546-f9c5). Principal's choices: the portal becomes the landing view, the To-dos section is functional and per-user, and the other three sections show sample cards. The project ladder's L3 and L2 are unchanged; L1 gained the portal paragraph and F8 carries the new work's ideal state.
 - 2026-12-14 10:09: F8 built and verified: portal landing view with four sections, three Sample placeholders, a functional per-user todo list (backend model, routes and 5 tests), Portal/Chat navigation, and a sidebar that starts collapsed under 720px. Backend 168/171 and frontend 29/35, with only the known pre-existing failures; the browser run at 1440px and 390px showed no overflow and no console errors, captures in `.harness/evidence/portal-*.png`. Not deployed yet.
 - 2026-12-14 10:10: Shipped on the principal's "ship": both images rebuilt and both containers restarted. Live check: public HTTPS 200 serving bundle `index-BzQfmb2Q.js`; `/api/todos` GET 200, POST 201, list returned one, DELETE 200, list returned zero after the throwaway task was removed.
+- 2026-12-14 10:14: F9 Calendar added on the principal's request for Today, This week and This month groups plus yearly reminders for birthdays, anniversaries and school holidays (Errata ERR-20261213-231426-c486). Principal's choices: events and reminders are functional per user; the three groups sit in one portal card.
+- 2026-12-14 10:16: F9 built and verified: calendar card with the three groups, add/delete events, yearly recurring reminders, and per-user storage through GET/POST/DELETE `/api/calendar-events` with 5 backend tests and 7 component tests. Backend 173/176 and frontend 36/42, with only the known pre-existing failures; the browser run at 1440px and 390px grouped each event once with no overflow, captures in `.harness/evidence/calendar-*.png`. Not deployed yet.
 
 ## Verification
 
@@ -318,6 +345,10 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - ISC-59: `Portal.test.jsx -t "deletes a task"` 2026-12-14 — pass; the browser run deleted a task.
 - ISC-60: `todos.test.js -t "another user"` 2026-12-14 — pass.
 - ISC-61: headless Chromium 2026-12-14 — document scrollWidth equalled innerWidth at 1440px and 390px; capture `portal-phone.png`.
+- ISC-62..ISC-66: `CalendarCard.test.jsx` 2026-12-14 — 7/7 pass; the browser run placed each event in exactly one group.
+- ISC-67..ISC-68: `CalendarCard.test.jsx -t "adds an event"` and `-t "deletes an event"` 2026-12-14 — pass; the browser run added four events and deleted them all.
+- ISC-69..ISC-70: `calendar.test.js` 2026-12-14 — 5/5 pass (persistence and per-user scoping).
+- ISC-71: headless Chromium 2026-12-14 — scrollWidth equalled innerWidth at 1440px and 390px; captures `calendar-desktop.png` and `calendar-phone.png`.
 
 ## Status
 

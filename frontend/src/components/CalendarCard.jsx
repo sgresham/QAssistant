@@ -1,0 +1,216 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { FaCalendarAlt, FaTrash } from 'react-icons/fa';
+import { apiGet, apiPost, apiDelete } from '../api';
+
+const TYPE_LABELS = {
+  event: 'Event',
+  birthday: 'Birthday',
+  anniversary: 'Anniversary',
+  school_holiday: 'School holidays'
+};
+
+const GROUPS = [
+  { key: 'today', label: 'Today' },
+  { key: 'week', label: 'This week' },
+  { key: 'month', label: 'This month' }
+];
+
+function startOfDay(value) {
+  const date = new Date(value);
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+function addDays(date, days) {
+  const next = new Date(date);
+  next.setDate(next.getDate() + days);
+  return next;
+}
+
+function occurrenceStart(event, year) {
+  const source = new Date(event.date);
+  if (!event.recurring) {
+    return startOfDay(source);
+  }
+  return new Date(year, source.getMonth(), source.getDate());
+}
+
+function occurrenceEnd(event, start) {
+  if (!event.endDate) return start;
+  const source = new Date(event.date);
+  const end = new Date(event.endDate);
+  const spanDays = Math.round((end - source) / 86400000);
+  return addDays(start, spanDays);
+}
+
+function bucketFor(event, today) {
+  const todayStart = startOfDay(today);
+  const year = todayStart.getFullYear();
+  const start = occurrenceStart(event, year);
+  if (Number.isNaN(start.getTime())) return null;
+
+  const end = occurrenceEnd(event, start);
+  const weekday = (todayStart.getDay() + 6) % 7; // Monday = 0
+  const weekEnd = addDays(todayStart, 6 - weekday);
+  const monthEnd = new Date(year, todayStart.getMonth() + 1, 0);
+
+  const overlaps = (from, to) => start <= to && end >= from;
+
+  if (overlaps(todayStart, todayStart)) return 'today';
+  if (overlaps(addDays(todayStart, 1), weekEnd)) return 'week';
+  if (overlaps(addDays(todayStart, 1), monthEnd)) return 'month';
+  return null;
+}
+
+function formatDate(value) {
+  return new Date(value).toLocaleDateString(undefined, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short'
+  });
+}
+
+function CalendarCard({ today = new Date() }) {
+  const [events, setEvents] = useState([]);
+  const [error, setError] = useState('');
+  const [form, setForm] = useState({ title: '', date: '', type: 'event', endDate: '' });
+
+  useEffect(() => {
+    fetchEvents();
+  }, []);
+
+  const fetchEvents = async () => {
+    try {
+      const data = await apiGet('/api/calendar-events');
+      setEvents(data);
+    } catch (err) {
+      console.error('Failed to fetch calendar events:', err);
+      setError('Failed to load calendar.');
+    }
+  };
+
+  const groups = useMemo(() => {
+    const result = { today: [], week: [], month: [] };
+    for (const event of events) {
+      const bucket = bucketFor(event, today);
+      if (bucket) {
+        result[bucket].push({
+          event,
+          start: occurrenceStart(event, startOfDay(today).getFullYear())
+        });
+      }
+    }
+    for (const list of Object.values(result)) {
+      list.sort((a, b) => a.start - b.start);
+    }
+    return result;
+  }, [events, today]);
+
+  const handleAdd = async (event) => {
+    event.preventDefault();
+    const title = form.title.trim();
+    if (!title || !form.date) return;
+
+    const payload = { title, date: form.date, type: form.type };
+    if (form.type === 'school_holiday' && form.endDate) {
+      payload.endDate = form.endDate;
+    }
+
+    try {
+      const created = await apiPost('/api/calendar-events', payload);
+      setEvents((prev) => [...prev, created]);
+      setForm({ title: '', date: '', type: 'event', endDate: '' });
+      setError('');
+    } catch (err) {
+      console.error('Failed to add calendar event:', err);
+      setError('Failed to add event.');
+    }
+  };
+
+  const handleDelete = async (id) => {
+    try {
+      await apiDelete(`/api/calendar-events/${id}`);
+      setEvents((prev) => prev.filter((event) => event._id !== id));
+    } catch (err) {
+      console.error('Failed to delete calendar event:', err);
+      setError('Failed to delete event.');
+    }
+  };
+
+  return (
+    <section className="portal-card calendar-card">
+      <div className="portal-card-header">
+        <h2><FaCalendarAlt className="portal-section-icon" /> Calendar</h2>
+        <span className="portal-count">{events.length} saved</span>
+      </div>
+
+      <form className="calendar-form" onSubmit={handleAdd}>
+        <input
+          type="text"
+          value={form.title}
+          onChange={(event) => setForm((prev) => ({ ...prev, title: event.target.value }))}
+          placeholder="Event title"
+          aria-label="Event title"
+        />
+        <input
+          type="date"
+          value={form.date}
+          onChange={(event) => setForm((prev) => ({ ...prev, date: event.target.value }))}
+          aria-label="Event date"
+        />
+        <select
+          value={form.type}
+          onChange={(event) => setForm((prev) => ({ ...prev, type: event.target.value }))}
+          aria-label="Event type"
+        >
+          {Object.entries(TYPE_LABELS).map(([value, label]) => (
+            <option key={value} value={value}>{label}</option>
+          ))}
+        </select>
+        {form.type === 'school_holiday' && (
+          <input
+            type="date"
+            value={form.endDate}
+            onChange={(event) => setForm((prev) => ({ ...prev, endDate: event.target.value }))}
+            aria-label="End date"
+          />
+        )}
+        <button type="submit" className="btn-primary" aria-label="Add event">Add</button>
+      </form>
+
+      {error && <div className="error-message">{error}</div>}
+
+      <div className="calendar-groups">
+        {GROUPS.map(({ key, label }) => (
+          <div className="calendar-group" key={key}>
+            <h3>{label}</h3>
+            {groups[key].length === 0 ? (
+              <p className="empty-state">Nothing scheduled.</p>
+            ) : (
+              <ul className="calendar-list">
+                {groups[key].map(({ event, start }) => (
+                  <li key={event._id} className="calendar-item">
+                    <span className={`calendar-type calendar-type-${event.type}`}>
+                      {TYPE_LABELS[event.type] || 'Event'}
+                    </span>
+                    <span className="calendar-title">{event.title}</span>
+                    <span className="calendar-date">{formatDate(start)}</span>
+                    <button
+                      type="button"
+                      className="todo-delete"
+                      aria-label={`Delete ${event.title}`}
+                      onClick={() => handleDelete(event._id)}
+                    >
+                      <FaTrash />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export default CalendarCard;

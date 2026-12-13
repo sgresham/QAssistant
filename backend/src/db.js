@@ -116,4 +116,21 @@ const TodoSchema = new mongoose.Schema({
 
 export const Todo = mongoose.model('Todo', TodoSchema);
 
+// --- Calendar Event Schema ---
+const CalendarEventSchema = new mongoose.Schema({
+  title: { type: String, required: true, trim: true },
+  date: { type: Date, required: true },
+  endDate: { type: Date, default: null },
+  type: {
+    type: String,
+    enum: ['event', 'birthday', 'anniversary', 'school_holiday'],
+    default: 'event'
+  },
+  recurring: { type: Boolean, default: false },
+  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  createdAt: { type: Date, default: Date.now }
+});
+
+export const CalendarEvent = mongoose.model('CalendarEvent', CalendarEventSchema);
+
 export { dbConnected };

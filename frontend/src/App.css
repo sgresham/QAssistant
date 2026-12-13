@@ -1563,6 +1563,115 @@ body {
   color: #d9534f;
 }
 
+/* Calendar card */
+.calendar-card {
+  grid-column: 1 / -1;
+}
+
+.calendar-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.calendar-form input,
+.calendar-form select {
+  padding: 0.5rem 0.65rem;
+  border: 1px solid #d6d6d6;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  min-width: 0;
+}
+
+.calendar-form input[type="text"] {
+  flex: 1;
+  min-width: 160px;
+}
+
+.calendar-groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.calendar-group h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #6b7a90;
+}
+
+.calendar-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.calendar-item {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid #f0f0f0;
+  min-width: 0;
+}
+
+.calendar-type {
+  flex-shrink: 0;
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-radius: 999px;
+  padding: 2px 6px;
+  background-color: #eef4fb;
+  color: #2b6cb0;
+}
+
+.calendar-type-birthday,
+.calendar-type-anniversary {
+  background-color: #fdeef6;
+  color: #b83280;
+}
+
+.calendar-type-school_holiday {
+  background-color: #eaf7ee;
+  color: #2f855a;
+}
+
+.calendar-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: #333;
+  font-size: 0.88rem;
+}
+
+.calendar-date {
+  flex-shrink: 0;
+  color: #888;
+  font-size: 0.75rem;
+}
+
+@media (max-width: 720px) {
+  .calendar-groups {
+    grid-template-columns: 1fr;
+  }
+}
+
+.app-container.theme-subtle-dark .calendar-title,
+.app-container.theme-subtle-dark .calendar-group h3 {
+  color: #e6e6f0;
+}
+
+.app-container.theme-high-contrast .calendar-title,
+.app-container.theme-high-contrast .calendar-group h3 {
+  color: #fff;
+}
+
 @media (max-width: 720px) {
   .portal-container {
     padding: 1rem;
