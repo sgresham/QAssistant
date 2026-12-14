@@ -6,7 +6,7 @@ phase: scoping
 progress: 105/115
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T12:00:00+11:00
+updated: 2026-12-14T12:02:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -446,6 +446,7 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 11:55: Shipped on the principal's "ship": the backend image was rebuilt and its container restarted. Live check as Steve: 20 messages — Needs you 3, Updates 8, Reading 3, Noise 6; all three greyhound digests are now in Reading and none remain in Needs you.
 - 2026-12-14 11:58: F10 extended with ISC-114 and ISC-115 on the principal's request (Errata ERR-20261214-005806-c731): clicking any card title opens a modal with the full card content, the email modal offers Show more to reveal additional items, and long modal bodies scroll.
 - 2026-12-14 12:00: Modals built and verified: every portal card title is a button that opens a scrollable modal; the email modals start at 10 items and Show more adds 10; the calendar modal shows the three groups; the modal closes on the overlay, Escape or the close button. Frontend 58/64, with only the known pre-existing failures. Not deployed yet.
+- 2026-12-14 12:02: Shipped on the principal's "ship": the frontend image was rebuilt and its container restarted. Live check with Steve's session: the Needs you title opened a dialog with its 3 items; the Calendar title opened a dialog with TODAY, THIS WEEK and THIS MONTH and the Google events; Escape closed it; no page errors. Show more was absent because that group held fewer than 10 items.
 
 ## Verification
 
