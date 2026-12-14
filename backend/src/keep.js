@@ -16,44 +16,54 @@ export function keepServiceAccount() {
   }
 }
 
-export async function getKeepNotes(req, res) {
+export async function fetchKeepNotes(subject) {
   const serviceAccount = keepServiceAccount();
   if (!serviceAccount || !serviceAccount.client_email || !serviceAccount.private_key) {
-    return res.status(409).json({ error: 'Google Keep is not configured' });
+    throw new Error('Google Keep is not configured');
   }
-
-  const subject = req.user?.email || process.env.GOOGLE_KEEP_SUBJECT;
   if (!subject) {
-    return res.status(400).json({ error: 'No user to impersonate' });
+    throw new Error('No user to impersonate');
   }
 
+  const client = new JWT({
+    email: serviceAccount.client_email,
+    key: serviceAccount.private_key,
+    scopes: KEEP_SCOPES,
+    subject
+  });
+  const { access_token } = await client.authorize();
+
+  const response = await fetch('https://keep.googleapis.com/v1/notes?pageSize=10', {
+    headers: { Authorization: `Bearer ${access_token}` }
+  });
+  if (!response.ok) {
+    throw new Error('Keep request failed');
+  }
+
+  const data = await response.json();
+  return (data.notes || [])
+    .filter((note) => !note.trashed)
+    .slice(0, 10)
+    .map((note) => ({
+      id: note.name,
+      title: note.title || 'Untitled note',
+      updated: note.updateTime || note.createTime || null
+    }));
+}
+
+export async function getKeepNotes(req, res) {
   try {
-    const client = new JWT({
-      email: serviceAccount.client_email,
-      key: serviceAccount.private_key,
-      scopes: KEEP_SCOPES,
-      subject
-    });
-    const { access_token } = await client.authorize();
-
-    const response = await fetch('https://keep.googleapis.com/v1/notes?pageSize=10', {
-      headers: { Authorization: `Bearer ${access_token}` }
-    });
-    if (!response.ok) {
-      return res.status(502).json({ error: 'Keep request failed' });
-    }
-
-    const data = await response.json();
-    const notes = (data.notes || [])
-      .filter((note) => !note.trashed)
-      .slice(0, 10)
-      .map((note) => ({
-        id: note.name,
-        title: note.title || 'Untitled note',
-        updated: note.updateTime || note.createTime || null
-      }));
-    res.json(notes);
+    res.json(await fetchKeepNotes(req.user?.email || process.env.GOOGLE_KEEP_SUBJECT));
   } catch (error) {
+    if (error.message === 'Google Keep is not configured') {
+      return res.status(409).json({ error: error.message });
+    }
+    if (error.message === 'No user to impersonate') {
+      return res.status(400).json({ error: error.message });
+    }
+    if (error.message === 'Keep request failed') {
+      return res.status(502).json({ error: error.message });
+    }
     console.error('Keep fetch failed:', error);
     res.status(500).json({ error: error.message });
   }

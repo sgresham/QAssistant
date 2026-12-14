@@ -1,4 +1,4 @@
-import { requireAccessToken } from './google.js';
+import { accessTokenForUserId } from './google.js';
 
 const cache = new Map();
 const CACHE_MS = 5 * 60 * 1000;
@@ -83,6 +83,42 @@ export function extractLinkedInLink(payload, subject = '') {
   return preferred || links[0] || null;
 }
 
+export async function fetchLinkedInItems(userId) {
+  const { accessToken } = await accessTokenForUserId(userId);
+
+  const query = encodeURIComponent('from:linkedin.com newer_than:30d');
+  const listResponse = await fetch(
+    `https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=5&q=${query}`,
+    { headers: { Authorization: `Bearer ${accessToken}` } }
+  );
+  if (!listResponse.ok) {
+    throw new Error('Gmail request failed');
+  }
+  const list = await listResponse.json();
+
+  return Promise.all((list.messages || []).slice(0, 5).map(async ({ id }) => {
+    const response = await fetch(
+      `https://gmail.googleapis.com/gmail/v1/users/me/messages/${id}?format=full`,
+      { headers: { Authorization: `Bearer ${accessToken}` } }
+    );
+    if (!response.ok) {
+      return { id, title: 'LinkedIn update', summary: '', date: '', link: null };
+    }
+    const detail = await response.json();
+    const headers = {};
+    for (const header of detail.payload?.headers || []) {
+      headers[header.name.toLowerCase()] = header.value;
+    }
+    return {
+      id,
+      title: headers.subject || 'LinkedIn update',
+      summary: detail.snippet || '',
+      date: headers.date || '',
+      link: extractLinkedInLink(detail.payload, headers.subject || '')
+    };
+  }));
+}
+
 export async function getLinkedInItems(req, res) {
   try {
     const cacheKey = String(req.user.id);
@@ -91,44 +127,16 @@ export async function getLinkedInItems(req, res) {
       return res.json(cached.items);
     }
 
-    const accessToken = await requireAccessToken(req, res);
-    if (!accessToken) return;
-
-    const query = encodeURIComponent('from:linkedin.com newer_than:30d');
-    const listResponse = await fetch(
-      `https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=5&q=${query}`,
-      { headers: { Authorization: `Bearer ${accessToken}` } }
-    );
-    if (!listResponse.ok) {
-      return res.status(502).json({ error: 'Gmail request failed' });
-    }
-    const list = await listResponse.json();
-
-    const items = await Promise.all((list.messages || []).slice(0, 5).map(async ({ id }) => {
-      const response = await fetch(
-        `https://gmail.googleapis.com/gmail/v1/users/me/messages/${id}?format=full`,
-        { headers: { Authorization: `Bearer ${accessToken}` } }
-      );
-      if (!response.ok) {
-        return { id, title: 'LinkedIn update', summary: '', date: '', link: null };
-      }
-      const detail = await response.json();
-      const headers = {};
-      for (const header of detail.payload?.headers || []) {
-        headers[header.name.toLowerCase()] = header.value;
-      }
-      return {
-        id,
-        title: headers.subject || 'LinkedIn update',
-        summary: detail.snippet || '',
-        date: headers.date || '',
-        link: extractLinkedInLink(detail.payload, headers.subject || '')
-      };
-    }));
-
+    const items = await fetchLinkedInItems(req.user.id);
     cache.set(cacheKey, { at: Date.now(), items });
     res.json(items);
   } catch (error) {
+    if (error.message === 'Google account not connected') {
+      return res.status(409).json({ error: error.message });
+    }
+    if (error.message === 'Gmail request failed') {
+      return res.status(502).json({ error: error.message });
+    }
     console.error('LinkedIn fetch failed:', error);
     res.status(500).json({ error: error.message });
   }

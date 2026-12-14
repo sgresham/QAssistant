@@ -172,18 +172,59 @@ export async function googleStatus(req, res) {
   }
 }
 
-export async function requireAccessToken(req, res) {
-  const user = await User.findById(req.user.id);
-  if (!user) {
-    res.status(404).json({ error: 'User not found' });
-    return null;
-  }
+export async function accessTokenForUserId(userId) {
+  const user = await User.findById(userId);
+  if (!user) throw new Error('User not found');
   const accessToken = await accessTokenFor(user);
-  if (!accessToken) {
-    res.status(409).json({ error: 'Google account not connected' });
-    return null;
+  if (!accessToken) throw new Error('Google account not connected');
+  return { user, accessToken };
+}
+
+export async function fetchClassifiedEmails(userId, { query = 'is:unread in:inbox', limit = 20 } = {}) {
+  const { user, accessToken } = await accessTokenForUserId(userId);
+  const rules = user.emailRules || [];
+
+  const listResponse = await fetch(
+    `https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=${limit}&q=${encodeURIComponent(query)}`,
+    { headers: { Authorization: `Bearer ${accessToken}` } }
+  );
+  if (!listResponse.ok) {
+    throw new Error('Gmail request failed');
   }
-  return accessToken;
+  const list = await listResponse.json();
+
+  const messages = await Promise.all((list.messages || []).slice(0, limit).map(async ({ id }) => {
+    const response = await fetch(
+      `https://gmail.googleapis.com/gmail/v1/users/me/messages/${id}?format=metadata&` +
+      'metadataHeaders=Subject&metadataHeaders=From&metadataHeaders=Date&' +
+      'metadataHeaders=List-Unsubscribe&metadataHeaders=Precedence',
+      { headers: { Authorization: `Bearer ${accessToken}` } }
+    );
+    if (!response.ok) {
+      return { id, subject: '(unavailable)', from: '', date: '', group: 'updates', score: 0 };
+    }
+    const detail = await response.json();
+    const headers = {};
+    for (const header of detail.payload?.headers || []) {
+      headers[header.name.toLowerCase()] = header.value;
+    }
+    const { group, score } = classifyEmail(
+      { labelIds: detail.labelIds || [], headers },
+      rules,
+      { userEmail: user.email }
+    );
+    return {
+      id,
+      subject: headers.subject || '(no subject)',
+      from: headers.from || '',
+      date: headers.date || '',
+      group,
+      score
+    };
+  }));
+
+  messages.sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group));
+  return messages;
 }
 
 const gmailCache = new Map();
@@ -197,93 +238,61 @@ export async function getGmailMessages(req, res) {
       return res.json(cached.messages);
     }
 
-    const accessToken = await requireAccessToken(req, res);
-    if (!accessToken) return;
-
-    const ruleUser = await User.findById(req.user.id);
-    const rules = ruleUser?.emailRules || [];
-
-    const query = encodeURIComponent('is:unread in:inbox');
-    const listResponse = await fetch(
-      `https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=20&q=${query}`,
-      { headers: { Authorization: `Bearer ${accessToken}` } }
-    );
-    if (!listResponse.ok) {
-      return res.status(502).json({ error: 'Gmail request failed' });
-    }
-    const list = await listResponse.json();
-
-    const messages = await Promise.all((list.messages || []).slice(0, 20).map(async ({ id }) => {
-      const response = await fetch(
-        `https://gmail.googleapis.com/gmail/v1/users/me/messages/${id}?format=metadata&` +
-        'metadataHeaders=Subject&metadataHeaders=From&metadataHeaders=Date&' +
-        'metadataHeaders=List-Unsubscribe&metadataHeaders=Precedence',
-        { headers: { Authorization: `Bearer ${accessToken}` } }
-      );
-      if (!response.ok) {
-        return { id, subject: '(unavailable)', from: '', date: '', group: 'updates', score: 0 };
-      }
-      const detail = await response.json();
-      const headers = {};
-      for (const header of detail.payload?.headers || []) {
-        headers[header.name.toLowerCase()] = header.value;
-      }
-      const { group, score } = classifyEmail(
-        { labelIds: detail.labelIds || [], headers },
-        rules,
-        { userEmail: ruleUser?.email }
-      );
-      return {
-        id,
-        subject: headers.subject || '(no subject)',
-        from: headers.from || '',
-        date: headers.date || '',
-        group,
-        score
-      };
-    }));
-
-    messages.sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group));
+    const messages = await fetchClassifiedEmails(req.user.id);
     gmailCache.set(cacheKey, { at: Date.now(), messages });
     res.json(messages);
   } catch (error) {
+    if (error.message === 'Google account not connected') {
+      return res.status(409).json({ error: error.message });
+    }
+    if (error.message === 'Gmail request failed') {
+      return res.status(502).json({ error: error.message });
+    }
     console.error('Gmail fetch failed:', error);
     res.status(500).json({ error: error.message });
   }
 }
 
+export async function fetchUpcomingCalendarEvents(userId, days = 30) {
+  const { accessToken } = await accessTokenForUserId(userId);
+
+  const timeMin = new Date().toISOString();
+  const timeMax = new Date(Date.now() + days * 86400000).toISOString();
+  const params = new URLSearchParams({
+    timeMin,
+    timeMax,
+    singleEvents: 'true',
+    orderBy: 'startTime',
+    maxResults: '50'
+  });
+  const response = await fetch(
+    `https://www.googleapis.com/calendar/v3/calendars/primary/events?${params.toString()}`,
+    { headers: { Authorization: `Bearer ${accessToken}` } }
+  );
+  if (!response.ok) {
+    throw new Error('Calendar request failed');
+  }
+  const data = await response.json();
+  return (data.items || []).map((item) => ({
+    id: item.id,
+    title: item.summary || '(no title)',
+    start: item.start?.dateTime || item.start?.date,
+    end: item.end?.dateTime || item.end?.date,
+    allDay: !!item.start?.date,
+    link: item.htmlLink || null
+  }));
+}
+
 export async function getCalendarEvents(req, res) {
   try {
-    const accessToken = await requireAccessToken(req, res);
-    if (!accessToken) return;
-
-    const timeMin = new Date().toISOString();
-    const timeMax = new Date(Date.now() + 30 * 86400000).toISOString();
-    const params = new URLSearchParams({
-      timeMin,
-      timeMax,
-      singleEvents: 'true',
-      orderBy: 'startTime',
-      maxResults: '50'
-    });
-    const response = await fetch(
-      `https://www.googleapis.com/calendar/v3/calendars/primary/events?${params.toString()}`,
-      { headers: { Authorization: `Bearer ${accessToken}` } }
-    );
-    if (!response.ok) {
-      return res.status(502).json({ error: 'Calendar request failed' });
-    }
-    const data = await response.json();
-    const events = (data.items || []).map((item) => ({
-      id: item.id,
-      title: item.summary || '(no title)',
-      start: item.start?.dateTime || item.start?.date,
-      end: item.end?.dateTime || item.end?.date,
-      allDay: !!item.start?.date,
-      link: item.htmlLink || null
-    }));
-    res.json(events);
+    res.json(await fetchUpcomingCalendarEvents(req.user.id));
   } catch (error) {
+    if (error.message === 'Google account not connected') {
+      return res.status(409).json({ error: error.message });
+    }
+    if (error.message === 'Calendar request failed') {
+      return res.status(502).json({ error: error.message });
+    }
     console.error('Calendar fetch failed:', error);
     res.status(500).json({ error: error.message });
   }

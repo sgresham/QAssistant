@@ -3,10 +3,10 @@ project: QAssistant
 name: QAssistant
 task: "Project ISA — QAssistant"
 phase: scoping
-progress: 105/115
+progress: 107/117
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T12:02:00+11:00
+updated: 2026-12-14T12:10:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -210,6 +210,8 @@ Reach: / → calendar card groups "Today", "This week", "This month" ; / → cal
 - [x] ISC-113: Self-sent daily reports land in Reading.
 - [x] ISC-114: Clicking a card title opens a modal with that card's content.
 - [x] ISC-115: The email modal reveals more items with Show more.
+- [x] ISC-116: The chat exposes read-only Google data tools.
+- [x] ISC-117: The recent-email tool returns the user's latest inbox messages.
 
 ### F10 · GoogleData
 Why: The daily portal should show Steve's own Gmail and Google Calendar, not sample cards.
@@ -359,6 +361,8 @@ Reach: / → settings "Connected Services" ; / → settings button "Reconnect" ;
 | ISC-113 | bash | self-sent daily reports are Reading | group is reading | `cd backend && npx vitest run src/__tests__/emailPriority.test.js -t "self-sent"` | literal |  |  |
 | ISC-114 | bash | card title opens a modal | dialog visible | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "opens a modal"` | literal |  |  |
 | ISC-115 | bash | email modal shows more | extra items revealed | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "show more"` | literal |  |  |
+| ISC-116 | bash | chat exposes Google data tools | four tool names | `cd backend && npx vitest run src/__tests__/tools.test.js -t "google data tools"` | literal |  |  |
+| ISC-117 | bash | email tool returns latest messages | mapped message | `cd backend && npx vitest run src/__tests__/google.test.js -t "recent emails"` | literal |  |  |
 
 ## Harness
 
@@ -447,6 +451,8 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 11:58: F10 extended with ISC-114 and ISC-115 on the principal's request (Errata ERR-20261214-005806-c731): clicking any card title opens a modal with the full card content, the email modal offers Show more to reveal additional items, and long modal bodies scroll.
 - 2026-12-14 12:00: Modals built and verified: every portal card title is a button that opens a scrollable modal; the email modals start at 10 items and Show more adds 10; the calendar modal shows the three groups; the modal closes on the overlay, Escape or the close button. Frontend 58/64, with only the known pre-existing failures. Not deployed yet.
 - 2026-12-14 12:02: Shipped on the principal's "ship": the frontend image was rebuilt and its container restarted. Live check with Steve's session: the Needs you title opened a dialog with its 3 items; the Calendar title opened a dialog with TODAY, THIS WEEK and THIS MONTH and the Google events; Escape closed it; no page errors. Show more was absent because that group held fewer than 10 items.
+- 2026-12-14 12:08: F10 extended with ISC-116 and ISC-117 on the principal's approval (Errata ERR-20261214-010959-cd3e): the chat gains read-only `get_recent_emails`, `get_calendar_events`, `get_keep_notes` and `get_linkedin_updates` tools, executed with the signed-in user's context.
+- 2026-12-14 12:10: Chat data tools built and verified: the four tools are registered in TOOLS; execution receives `userId`/`userEmail` and reuses the Google, Keep and LinkedIn fetch functions. The HTTP handlers were refactored onto the same functions. Google 13/13, tools 10/10, Keep 2/2 and LinkedIn 4/4; backend 202/205 with only the known pre-existing failures. Not deployed yet.
 
 ## Verification
 
@@ -519,6 +525,8 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - ISC-113: `emailPriority.test.js -t "self-sent"` 2026-12-14 — pass (7/7 classifier suite).
 - ISC-114: `Portal.test.jsx -t "opens a modal"` 2026-12-14 — pass (19/19 portal suite); the calendar modal test also passes.
 - ISC-115: `Portal.test.jsx -t "show more"` 2026-12-14 — pass.
+- ISC-116: `tools.test.js -t "google data tools"` 2026-12-14 — pass (10/10 tools suite).
+- ISC-117: `google.test.js -t "recent emails"` 2026-12-14 — pass (13/13 Google suite).
 
 ## Status
 

@@ -118,6 +118,35 @@ describe('Google data connection', () => {
     expect(res.body[0].from).toBe('Alex <alex@test.com>');
   });
 
+  it('returns recent emails', async () => {
+    const { storeGoogleTokens, fetchClassifiedEmails } = await googleModule();
+    await storeGoogleTokens(testUser._id, { refresh_token: 'refresh-token-123' });
+
+    vi.stubGlobal('fetch', vi.fn((url) => {
+      if (url.includes('/messages?')) {
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ messages: [{ id: 'm1' }] }) });
+      }
+      return Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve({
+          labelIds: ['IMPORTANT'],
+          payload: {
+            headers: [
+              { name: 'Subject', value: 'Latest email' },
+              { name: 'From', value: 'Alex <alex@test.com>' },
+              { name: 'Date', value: 'Mon, 14 Dec 2026 08:00:00 +1100' }
+            ]
+          }
+        })
+      });
+    }));
+
+    const messages = await fetchClassifiedEmails(testUser._id, { query: 'in:inbox', limit: 1 });
+    expect(messages).toHaveLength(1);
+    expect(messages[0].subject).toBe('Latest email');
+    expect(messages[0].group).toBe('needsYou');
+  });
+
   it('calendar returns upcoming events', async () => {
     const { storeGoogleTokens, getCalendarEvents } = await googleModule();
     await storeGoogleTokens(testUser._id, { refresh_token: 'refresh-token-123' });

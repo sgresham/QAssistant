@@ -469,7 +469,10 @@ export async function chat(req, res) {
                 }
                 toolResult = targetServer ? await executeMcpTool(targetServer, tc.function.name, args) : `Error: Server not found`;
               } else {
-                toolResult = await executeTool(tc.function.name, args);
+                toolResult = await executeTool(tc.function.name, args, {
+                  userId: req.user.id,
+                  userEmail: req.user.email
+                });
               }
             } catch (err) {
               toolResult = `Error: ${err.message}`;

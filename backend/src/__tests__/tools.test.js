@@ -22,6 +22,14 @@ describe('TOOLS definitions', () => {
     const componentProp = tool.function.parameters.properties.component;
     expect(componentProp.enum).toEqual(['backend', 'database', 'all']);
   });
+
+  it('exposes google data tools', () => {
+    const names = TOOLS.map((tool) => tool.function.name);
+    expect(names).toContain('get_recent_emails');
+    expect(names).toContain('get_calendar_events');
+    expect(names).toContain('get_keep_notes');
+    expect(names).toContain('get_linkedin_updates');
+  });
 });
 
 describe('executeTool', () => {
