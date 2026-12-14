@@ -63,6 +63,16 @@ describe('Calendar card', () => {
     expect(within(group('Today')).getByText('Abbey birthday')).toBeInTheDocument();
   });
 
+  it('opens the calendar modal', async () => {
+    renderCalendar();
+    await screen.findByText('Dentist');
+
+    fireEvent.click(screen.getByRole('button', { name: /Calendar/ }));
+    const dialog = screen.getByRole('dialog', { name: 'Calendar' });
+    expect(within(dialog).getByRole('heading', { name: 'Today' })).toBeInTheDocument();
+    expect(within(dialog).getByText('Dentist')).toBeInTheDocument();
+  });
+
   it('shows the start time', async () => {
     apiGet.mockResolvedValue([{
       _id: 'e7', title: 'Standup', date: '2026-12-02T00:00:00', type: 'event',

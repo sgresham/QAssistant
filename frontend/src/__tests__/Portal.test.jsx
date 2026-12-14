@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import Portal from '../components/Portal';
 import { apiGet, apiPost, apiPut, apiDelete } from '../api';
 
@@ -131,6 +131,47 @@ describe('Daily portal', () => {
     const link = await screen.findByRole('link', { name: 'New message from Alex' });
     expect(link).toHaveAttribute('target', '_blank');
     expect(link.getAttribute('href')).toContain('linkedin.com');
+  });
+
+  const manyMessages = Array.from({ length: 12 }, (_, index) => ({
+    id: `m${index}`,
+    subject: `Message ${index + 1}`,
+    from: 'A <a@test.com>',
+    date: 'Mon',
+    group: 'needsYou'
+  }));
+
+  it('opens a modal', async () => {
+    apiGet.mockImplementation((url) => {
+      if (url === '/api/google/status') return Promise.resolve({ connected: true });
+      if (url === '/api/google/gmail') return Promise.resolve(manyMessages);
+      if (url === '/api/google/calendar') return Promise.resolve([]);
+      return Promise.resolve([]);
+    });
+
+    renderPortal();
+
+    fireEvent.click(await screen.findByRole('button', { name: /Needs you/ }));
+    const dialog = screen.getByRole('dialog', { name: 'Needs you' });
+    expect(within(dialog).getByText('Message 1')).toBeInTheDocument();
+  });
+
+  it('shows more in the modal', async () => {
+    apiGet.mockImplementation((url) => {
+      if (url === '/api/google/status') return Promise.resolve({ connected: true });
+      if (url === '/api/google/gmail') return Promise.resolve(manyMessages);
+      if (url === '/api/google/calendar') return Promise.resolve([]);
+      return Promise.resolve([]);
+    });
+
+    renderPortal();
+
+    fireEvent.click(await screen.findByRole('button', { name: /Needs you/ }));
+    const dialog = screen.getByRole('dialog', { name: 'Needs you' });
+    expect(within(dialog).queryByText('Message 12')).not.toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Show more' }));
+    expect(within(dialog).getByText('Message 12')).toBeInTheDocument();
   });
 
   it('splits emails into separate cards', async () => {

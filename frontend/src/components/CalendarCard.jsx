@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { FaCalendarAlt, FaTrash } from 'react-icons/fa';
 import { apiGet, apiPost, apiDelete } from '../api';
+import CardModal from './CardModal';
 
 const TYPE_LABELS = {
   event: 'Event',
@@ -117,6 +118,7 @@ function CalendarCard({ today = new Date(), googleEvents = [] }) {
   const [events, setEvents] = useState([]);
   const [error, setError] = useState('');
   const [form, setForm] = useState({ title: '', date: '', time: '', duration: '', type: 'event', endDate: '' });
+  const [modalOpen, setModalOpen] = useState(false);
 
   useEffect(() => {
     fetchEvents();
@@ -196,10 +198,52 @@ function CalendarCard({ today = new Date(), googleEvents = [] }) {
     }
   };
 
+  const renderCalendarItem = ({ event, start }) => (
+    <li key={event._id} className="calendar-item">
+      {event.source === 'google' ? (
+        <span className="calendar-type calendar-type-google">Google</span>
+      ) : (
+        <span className={`calendar-type calendar-type-${event.type}`}>
+          {TYPE_LABELS[event.type] || 'Event'}
+        </span>
+      )}
+      {event.link ? (
+        <a
+          className="calendar-title calendar-link"
+          href={event.link}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {event.title}
+        </a>
+      ) : (
+        <span className="calendar-title">{event.title}</span>
+      )}
+      <span className="calendar-meta">
+        <span className="calendar-date">{formatDate(start)}</span>
+        <span className="calendar-time">{timeLabelFor(event)}</span>
+      </span>
+      {event.source !== 'google' && (
+        <button
+          type="button"
+          className="todo-delete"
+          aria-label={`Delete ${event.title}`}
+          onClick={() => handleDelete(event._id)}
+        >
+          <FaTrash />
+        </button>
+      )}
+    </li>
+  );
+
   return (
     <section className="portal-card calendar-card">
       <div className="portal-card-header">
-        <h2><FaCalendarAlt className="portal-section-icon" /> Calendar</h2>
+        <h2>
+          <button type="button" className="portal-title-btn" onClick={() => setModalOpen(true)}>
+            <FaCalendarAlt className="portal-section-icon" /> Calendar
+          </button>
+        </h2>
         <span className="portal-count">{events.length} saved</span>
       </div>
 
@@ -262,48 +306,29 @@ function CalendarCard({ today = new Date(), googleEvents = [] }) {
               <p className="empty-state">Nothing scheduled.</p>
             ) : (
               <ul className="calendar-list">
-                {groups[key].map(({ event, start }) => (
-                  <li key={event._id} className="calendar-item">
-                    {event.source === 'google' ? (
-                      <span className="calendar-type calendar-type-google">Google</span>
-                    ) : (
-                      <span className={`calendar-type calendar-type-${event.type}`}>
-                        {TYPE_LABELS[event.type] || 'Event'}
-                      </span>
-                    )}
-                    {event.link ? (
-                      <a
-                        className="calendar-title calendar-link"
-                        href={event.link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {event.title}
-                      </a>
-                    ) : (
-                      <span className="calendar-title">{event.title}</span>
-                    )}
-                    <span className="calendar-meta">
-                      <span className="calendar-date">{formatDate(start)}</span>
-                      <span className="calendar-time">{timeLabelFor(event)}</span>
-                    </span>
-                    {event.source !== 'google' && (
-                      <button
-                        type="button"
-                        className="todo-delete"
-                        aria-label={`Delete ${event.title}`}
-                        onClick={() => handleDelete(event._id)}
-                      >
-                        <FaTrash />
-                      </button>
-                    )}
-                  </li>
-                ))}
+                {groups[key].map(renderCalendarItem)}
               </ul>
             )}
           </div>
         ))}
       </div>
+
+      {modalOpen && (
+        <CardModal title="Calendar" onClose={() => setModalOpen(false)}>
+          {GROUPS.map(({ key, label }) => (
+            <div className="calendar-group" key={key}>
+              <h3>{label}</h3>
+              {groups[key].length === 0 ? (
+                <p className="empty-state">Nothing scheduled.</p>
+              ) : (
+                <ul className="calendar-list">
+                  {groups[key].map(renderCalendarItem)}
+                </ul>
+              )}
+            </div>
+          ))}
+        </CardModal>
+      )}
     </section>
   );
 }

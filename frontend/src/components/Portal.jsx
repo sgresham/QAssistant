@@ -13,6 +13,7 @@ import {
 } from 'react-icons/fa';
 import { apiGet, apiPost, apiPut, apiDelete } from '../api';
 import CalendarCard from './CalendarCard';
+import CardModal from './CardModal';
 
 const sampleMessages = [
   { title: 'Service booking due Friday', meta: 'AVIS · 8:12 am' },
@@ -38,12 +39,20 @@ const icons = {
   news: FaNewspaper
 };
 
-function PlaceholderSection({ id, title, items }) {
+function PlaceholderSection({ id, title, items, onTitleClick }) {
   const Icon = icons[id];
   return (
     <section className="portal-card">
       <div className="portal-card-header">
-        <h2><Icon className="portal-section-icon" /> {title}</h2>
+        <h2>
+          {onTitleClick ? (
+            <button type="button" className="portal-title-btn" onClick={onTitleClick}>
+              <Icon className="portal-section-icon" /> {title}
+            </button>
+          ) : (
+            <><Icon className="portal-section-icon" /> {title}</>
+          )}
+        </h2>
         <span className="placeholder-badge">Sample</span>
       </div>
       <ul className="portal-list">
@@ -65,6 +74,8 @@ function Portal({ user, onOpenChat }) {
   const [google, setGoogle] = useState({ connected: false, messages: [], events: [], linkedin: [] });
   const [googleError, setGoogleError] = useState('');
   const [keep, setKeep] = useState({ configured: false, notes: [], error: '' });
+  const [modal, setModal] = useState(null);
+  const [modalLimit, setModalLimit] = useState(10);
 
   useEffect(() => {
     fetchTodos();
@@ -240,6 +251,116 @@ function Portal({ user, onOpenChat }) {
   const openTasks = todos.filter((todo) => !todo.completed).length;
   const name = user?.email ? user.email.split('@')[0] : '';
 
+  const renderModalContent = () => {
+    if (!modal) return null;
+
+    if (modal.kind === 'email') {
+      const items = emailGroups[modal.group] || [];
+      return (
+        <CardModal
+          title={modal.title}
+          onClose={() => setModal(null)}
+          footer={(
+            <>
+              <span className="portal-count">{Math.min(modalLimit, items.length)} of {items.length}</span>
+              {modalLimit < items.length && (
+                <button type="button" className="btn-primary" onClick={() => setModalLimit((limit) => limit + 10)}>
+                  Show more
+                </button>
+              )}
+            </>
+          )}
+        >
+          <ul className="portal-list">
+            {items.slice(0, modalLimit).map(renderEmail)}
+          </ul>
+        </CardModal>
+      );
+    }
+
+    if (modal.kind === 'linkedin') {
+      return (
+        <CardModal title="LinkedIn" onClose={() => setModal(null)}>
+          {google.linkedin.length === 0 ? (
+            <p className="empty-state">No LinkedIn updates found.</p>
+          ) : (
+            <ul className="portal-list">
+              {google.linkedin.map((item) => (
+                <li key={item.id}>
+                  {item.link ? (
+                    <a className="portal-item-title portal-item-link" href={item.link} target="_blank" rel="noopener noreferrer">
+                      {item.title}
+                    </a>
+                  ) : (
+                    <span className="portal-item-title">{item.title}</span>
+                  )}
+                  <span className="portal-item-meta">{item.summary || item.date}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardModal>
+      );
+    }
+
+    if (modal.kind === 'news') {
+      return (
+        <CardModal title="News" onClose={() => setModal(null)}>
+          <ul className="portal-list">
+            {sampleNews.map((item) => (
+              <li key={item.title}>
+                <span className="portal-item-title">{item.title}</span>
+                <span className="portal-item-meta">{item.meta}</span>
+              </li>
+            ))}
+          </ul>
+        </CardModal>
+      );
+    }
+
+    if (modal.kind === 'todos') {
+      return (
+        <CardModal title="To-dos" onClose={() => setModal(null)}>
+          {todos.length === 0 ? (
+            <p className="empty-state">No tasks yet.</p>
+          ) : (
+            <ul className="portal-list">
+              {todos.map((todo) => (
+                <li key={todo._id}>
+                  <span className="portal-item-title">{todo.text}</span>
+                  <span className="portal-item-meta">{todo.completed ? 'Completed' : 'Open'}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardModal>
+      );
+    }
+
+    if (modal.kind === 'notes') {
+      return (
+        <CardModal title="Notes" onClose={() => setModal(null)}>
+          {keep.notes.length === 0 ? (
+            <p className="empty-state">No notes yet.</p>
+          ) : (
+            <ul className="portal-list">
+              {keep.notes.map((note) => (
+                <li key={note.id}>
+                  <span className="portal-item-title">{note.title}</span>
+                  <span className="portal-item-meta">
+                    {note.updated ? `Updated ${new Date(note.updated).toLocaleDateString()}` : ''}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardModal>
+      );
+    }
+
+    return null;
+  };
+
   return (
     <div className="portal-container">
       <div className="portal-header">
@@ -257,7 +378,15 @@ function Portal({ user, onOpenChat }) {
           EMAIL_GROUPS.map(({ key, label, limit }) => (
             <section className="portal-card email-card" key={key}>
               <div className="portal-card-header">
-                <h2><FaPaperPlane className="portal-section-icon" /> {label}</h2>
+                <h2>
+                  <button
+                    type="button"
+                    className="portal-title-btn"
+                    onClick={() => { setModal({ kind: 'email', title: label, group: key }); setModalLimit(10); }}
+                  >
+                    <FaPaperPlane className="portal-section-icon" /> {label}
+                  </button>
+                </h2>
                 <span className="portal-count">
                   {emailGroups[key].length} {key === 'noise' ? 'filtered' : 'mail'}
                 </span>
@@ -294,7 +423,11 @@ function Portal({ user, onOpenChat }) {
         )}
         <section className="portal-card">
           <div className="portal-card-header">
-            <h2><FaLinkedin className="portal-section-icon" /> LinkedIn</h2>
+            <h2>
+              <button type="button" className="portal-title-btn" onClick={() => setModal({ kind: 'linkedin', title: 'LinkedIn' })}>
+                <FaLinkedin className="portal-section-icon" /> LinkedIn
+              </button>
+            </h2>
             {google.connected ? (
               <span className="placeholder-badge live-badge">LinkedIn</span>
             ) : (
@@ -336,11 +469,20 @@ function Portal({ user, onOpenChat }) {
             </ul>
           )}
         </section>
-        <PlaceholderSection id="news" title="News" items={sampleNews} />
+        <PlaceholderSection
+          id="news"
+          title="News"
+          items={sampleNews}
+          onTitleClick={() => setModal({ kind: 'news', title: 'News' })}
+        />
 
         <section className="portal-card portal-todos">
           <div className="portal-card-header">
-            <h2><FaTodo className="portal-section-icon" /> To-dos</h2>
+            <h2>
+              <button type="button" className="portal-title-btn" onClick={() => setModal({ kind: 'todos', title: 'To-dos' })}>
+                <FaTodo className="portal-section-icon" /> To-dos
+              </button>
+            </h2>
             <span className="portal-count">{openTasks} open</span>
           </div>
 
@@ -388,7 +530,11 @@ function Portal({ user, onOpenChat }) {
 
         <section className="portal-card notes-card">
           <div className="portal-card-header">
-            <h2><FaStickyNote className="portal-section-icon" /> Notes</h2>
+            <h2>
+              <button type="button" className="portal-title-btn" onClick={() => setModal({ kind: 'notes', title: 'Notes' })}>
+                <FaStickyNote className="portal-section-icon" /> Notes
+              </button>
+            </h2>
             <span className="placeholder-badge">{keep.configured ? 'Keep' : 'Setup'}</span>
           </div>
           {keep.error && <div className="error-message">{keep.error}</div>}
@@ -418,6 +564,7 @@ function Portal({ user, onOpenChat }) {
 
         <CalendarCard googleEvents={google.events} />
       </div>
+      {renderModalContent()}
     </div>
   );
 }

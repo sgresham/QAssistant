@@ -3,10 +3,10 @@ project: QAssistant
 name: QAssistant
 task: "Project ISA — QAssistant"
 phase: scoping
-progress: 103/113
+progress: 105/115
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T11:55:00+11:00
+updated: 2026-12-14T12:00:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -208,6 +208,8 @@ Reach: / → calendar card groups "Today", "This week", "This month" ; / → cal
 - [x] ISC-111: A sender rule overrides the classifier in both directions.
 - [x] ISC-112: Each email priority group renders as its own card.
 - [x] ISC-113: Self-sent daily reports land in Reading.
+- [x] ISC-114: Clicking a card title opens a modal with that card's content.
+- [x] ISC-115: The email modal reveals more items with Show more.
 
 ### F10 · GoogleData
 Why: The daily portal should show Steve's own Gmail and Google Calendar, not sample cards.
@@ -355,6 +357,8 @@ Reach: / → settings "Connected Services" ; / → settings button "Reconnect" ;
 | ISC-111 | bash | a sender rule overrides the classifier | rule wins | `cd backend && npx vitest run src/__tests__/emailPriority.test.js -t "sender rule"` | literal |  |  |
 | ISC-112 | bash | each group is its own card | four headings | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "separate cards"` | literal |  |  |
 | ISC-113 | bash | self-sent daily reports are Reading | group is reading | `cd backend && npx vitest run src/__tests__/emailPriority.test.js -t "self-sent"` | literal |  |  |
+| ISC-114 | bash | card title opens a modal | dialog visible | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "opens a modal"` | literal |  |  |
+| ISC-115 | bash | email modal shows more | extra items revealed | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "show more"` | literal |  |  |
 
 ## Harness
 
@@ -440,6 +444,8 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 11:53: F10 extended with ISC-113 on the principal's answer that greyhound and other daily reports should be Reading (Errata ERR-20261214-005307-50cc): self-sent mail with a daily/digest/report/picks/tips subject is classified as Reading, while external report senders and self-sent security alerts are unaffected.
 - 2026-12-14 11:54: Built and verified: the classifier takes the signed-in user's email and sends self-sent daily/digest/report/picks/tips mail to Reading; the tests cover the greyhound case, an external DMARC report and a self-sent security alert. Classifier 7/7; backend 200/203 with only the known pre-existing failures. Not deployed yet.
 - 2026-12-14 11:55: Shipped on the principal's "ship": the backend image was rebuilt and its container restarted. Live check as Steve: 20 messages — Needs you 3, Updates 8, Reading 3, Noise 6; all three greyhound digests are now in Reading and none remain in Needs you.
+- 2026-12-14 11:58: F10 extended with ISC-114 and ISC-115 on the principal's request (Errata ERR-20261214-005806-c731): clicking any card title opens a modal with the full card content, the email modal offers Show more to reveal additional items, and long modal bodies scroll.
+- 2026-12-14 12:00: Modals built and verified: every portal card title is a button that opens a scrollable modal; the email modals start at 10 items and Show more adds 10; the calendar modal shows the three groups; the modal closes on the overlay, Escape or the close button. Frontend 58/64, with only the known pre-existing failures. Not deployed yet.
 
 ## Verification
 
@@ -510,6 +516,8 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - ISC-111: `emailPriority.test.js -t "sender rule"` 2026-12-14 — pass.
 - ISC-112: `Portal.test.jsx -t "separate cards"` 2026-12-14 — pass (17/17 portal suite).
 - ISC-113: `emailPriority.test.js -t "self-sent"` 2026-12-14 — pass (7/7 classifier suite).
+- ISC-114: `Portal.test.jsx -t "opens a modal"` 2026-12-14 — pass (19/19 portal suite); the calendar modal test also passes.
+- ISC-115: `Portal.test.jsx -t "show more"` 2026-12-14 — pass.
 
 ## Status
 

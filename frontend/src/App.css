@@ -1506,6 +1506,70 @@ body {
   border-bottom: none;
 }
 
+.portal-title-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.portal-title-btn:hover {
+  text-decoration: underline;
+}
+
+.portal-modal-content {
+  width: min(720px, 92vw);
+  max-width: 720px;
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem;
+}
+
+.portal-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.portal-modal-header h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  color: #333;
+}
+
+.portal-modal-close {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #8a94a6;
+  display: flex;
+  padding: 4px;
+}
+
+.portal-modal-body {
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.portal-modal-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #eee;
+}
+
 .email-actions {
   display: inline-flex;
   gap: 0.35rem;
