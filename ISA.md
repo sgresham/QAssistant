@@ -6,7 +6,7 @@ phase: scoping
 progress: 93/103
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T11:21:00+11:00
+updated: 2026-12-14T11:22:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -405,6 +405,7 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 11:13: Shipped on the principal's "ship": both images rebuilt and both containers restarted. Live check: public HTTPS 200 serving bundle `index-CMkVP0Rp.js`; as Steve, `/api/google/calendar` returned 12 events and the first `link` is the API's `https://www.google.com/calendar/event?eid=…` URL for that event.
 - 2026-12-14 11:20: F10 extended with ISC-100..ISC-103 on the principal's request (Errata ERR-20261214-002022-b06e): the LinkedIn card is populated from LinkedIn notification emails in Gmail, with each item linked to the content URL extracted from the email HTML. No LinkedIn login or scraping is used.
 - 2026-12-14 11:21: Built and verified: the backend searches Gmail for LinkedIn notifications, extracts the content link from the email HTML while excluding unsubscribe, settings and privacy links, and returns up to five items; the portal card lists the title, summary and a new-tab LinkedIn link. Backend 190/193 and frontend 52/58, with only the known pre-existing failures. Not deployed yet.
+- 2026-12-14 11:22: Shipped on the principal's "ship": both images rebuilt and both containers restarted. Live check: public HTTPS 200 serving bundle `index-BAn4OVM2.js`; as Steve, `/api/google/linkedin` returned 200 with 5 items, the first "Brian just messaged you", and its link points at linkedin.com.
 
 ## Verification
 
