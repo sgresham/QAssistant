@@ -57,6 +57,23 @@ describe('LinkedIn from Gmail', () => {
     expect(extractLinkedInLink(payload)).toBe('https://www.linkedin.com/feed/update/urn:li:activity:123');
   });
 
+  it('prefers a job link in a job alert', async () => {
+    const { extractLinkedInLink } = await linkedinModule();
+    const html = [
+      '<a href="https://www.linkedin.com/comm/messaging/?lipi=abc">Messaging</a>',
+      '<a href="https://www.linkedin.com/jobs/view/123456">Software Engineer</a>'
+    ].join('');
+    const payload = { mimeType: 'text/html', body: { data: encodeHtml(html) } };
+    expect(extractLinkedInLink(payload, 'Jobs for you')).toBe('https://www.linkedin.com/jobs/view/123456');
+  });
+
+  it('ignores bare hub links', async () => {
+    const { extractLinkedInLink } = await linkedinModule();
+    const html = '<a href="https://www.linkedin.com/comm/messaging/?lipi=abc">Messaging</a>';
+    const payload = { mimeType: 'text/html', body: { data: encodeHtml(html) } };
+    expect(extractLinkedInLink(payload, 'You have a new message')).toBeNull();
+  });
+
   it('returns linkedin items', async () => {
     const html = '<a href="https://www.linkedin.com/messaging/thread/abc">Read message</a>';
     vi.stubGlobal('fetch', vi.fn((url) => {

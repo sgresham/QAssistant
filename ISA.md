@@ -3,10 +3,10 @@ project: QAssistant
 name: QAssistant
 task: "Project ISA — QAssistant"
 phase: scoping
-progress: 93/103
+progress: 95/105
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T11:22:00+11:00
+updated: 2026-12-14T11:29:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -198,6 +198,8 @@ Reach: / → calendar card groups "Today", "This week", "This month" ; / → cal
 - [x] ISC-101: A LinkedIn item opens its LinkedIn link in a new tab.
 - [x] ISC-102: The LinkedIn endpoint returns notification items.
 - [x] ISC-103: The link extractor prefers content links over unsubscribe links.
+- [x] ISC-104: A job-alert item links to its job posting.
+- [x] ISC-105: The extractor ignores bare hub links.
 
 ### F10 · GoogleData
 Why: The daily portal should show Steve's own Gmail and Google Calendar, not sample cards.
@@ -335,6 +337,8 @@ Reach: / → settings "Connected Services" ; / → settings button "Reconnect" ;
 | ISC-101 | bash | LinkedIn item opens its link | link to linkedin.com | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "linkedin link"` | literal |  |  |
 | ISC-102 | bash | LinkedIn endpoint returns items | mapped items | `cd backend && npx vitest run src/__tests__/linkedin.test.js -t "returns linkedin items"` | literal |  |  |
 | ISC-103 | bash | extractor prefers content links | feed link chosen | `cd backend && npx vitest run src/__tests__/linkedin.test.js -t "content link"` | literal |  |  |
+| ISC-104 | bash | job alert links to the posting | jobs/view chosen | `cd backend && npx vitest run src/__tests__/linkedin.test.js -t "job link"` | literal |  |  |
+| ISC-105 | bash | bare hub links are ignored | no link returned | `cd backend && npx vitest run src/__tests__/linkedin.test.js -t "bare hub"` | literal |  |  |
 
 ## Harness
 
@@ -406,6 +410,8 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 11:20: F10 extended with ISC-100..ISC-103 on the principal's request (Errata ERR-20261214-002022-b06e): the LinkedIn card is populated from LinkedIn notification emails in Gmail, with each item linked to the content URL extracted from the email HTML. No LinkedIn login or scraping is used.
 - 2026-12-14 11:21: Built and verified: the backend searches Gmail for LinkedIn notifications, extracts the content link from the email HTML while excluding unsubscribe, settings and privacy links, and returns up to five items; the portal card lists the title, summary and a new-tab LinkedIn link. Backend 190/193 and frontend 52/58, with only the known pre-existing failures. Not deployed yet.
 - 2026-12-14 11:22: Shipped on the principal's "ship": both images rebuilt and both containers restarted. Live check: public HTTPS 200 serving bundle `index-BAn4OVM2.js`; as Steve, `/api/google/linkedin` returned 200 with 5 items, the first "Brian just messaged you", and its link points at linkedin.com.
+- 2026-12-14 11:27: Bug reported (Errata ERR-20261214-002806-ea81): links resolved to a bare `comm/messaging/` hub from a job-alert digest header. F10 extended with ISC-104 and ISC-105: the extractor now ignores bare hub URLs and uses the email subject to prefer the matching content type (job posting, message thread, invitation, feed update, newsletter).
+- 2026-12-14 11:29: Fixed and verified: bare hub URLs are dropped, the subject selects the target (jobs/view, messaging/thread, mynetwork, feed/update, pulse), and the tests cover both the job-alert and the bare-hub cases. LinkedIn 4/4; backend 192/195 with only the known pre-existing failures. Not deployed yet.
 
 ## Verification
 
@@ -469,6 +475,7 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - ISC-99: `CalendarCard.test.jsx -t "google link"` 2026-12-14 — pass (11/11 calendar suite).
 - ISC-100..ISC-101: `Portal.test.jsx` 2026-12-14 — 14/14 pass (LinkedIn items and links).
 - ISC-102..ISC-103: `linkedin.test.js` 2026-12-14 — 2/2 pass (endpoint and content-link extraction).
+- ISC-104..ISC-105: `linkedin.test.js` 2026-12-14 — 4/4 pass (job link preferred; bare hub ignored).
 
 ## Status
 

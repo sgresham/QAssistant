@@ -43,7 +43,25 @@ function htmlBodies(payload, collected = []) {
   return collected;
 }
 
-export function extractLinkedInLink(payload) {
+function isBareHub(url) {
+  try {
+    const path = new URL(url).pathname.replace(/\/+$/, '');
+    return /^(?:\/comm)?\/(messaging|mynetwork|feed|jobs|notifications|search|inbox)$/i.test(path);
+  } catch {
+    return false;
+  }
+}
+
+function subjectPreference(subject = '') {
+  if (/job|hiring/i.test(subject)) return /\/jobs\/view\//i;
+  if (/messag/i.test(subject)) return /\/messaging\/thread\//i;
+  if (/invitation|connection|connect/i.test(subject)) return /\/mynetwork\//i;
+  if (/post|shared|commented|mention|reaction/i.test(subject)) return /\/feed\/update\//i;
+  if (/newsletter|article/i.test(subject)) return /\/pulse\//i;
+  return null;
+}
+
+export function extractLinkedInLink(payload, subject = '') {
   const html = htmlBodies(payload).join('\n');
   const links = [];
   let match;
@@ -51,8 +69,16 @@ export function extractLinkedInLink(payload) {
   while ((match = LINK_PATTERN.exec(html)) !== null) {
     const url = match[1].replace(/&amp;/g, '&');
     if (EXCLUDED.some((pattern) => pattern.test(url))) continue;
+    if (isBareHub(url)) continue;
     links.push(url);
   }
+
+  const specific = subjectPreference(subject);
+  if (specific) {
+    const hit = links.find((url) => specific.test(url));
+    if (hit) return hit;
+  }
+
   const preferred = links.find((url) => PREFERRED.some((pattern) => pattern.test(url)));
   return preferred || links[0] || null;
 }
@@ -96,7 +122,7 @@ export async function getLinkedInItems(req, res) {
         title: headers.subject || 'LinkedIn update',
         summary: detail.snippet || '',
         date: headers.date || '',
-        link: extractLinkedInLink(detail.payload)
+        link: extractLinkedInLink(detail.payload, headers.subject || '')
       };
     }));
 
