@@ -6,7 +6,7 @@ phase: scoping
 progress: 95/105
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T11:29:00+11:00
+updated: 2026-12-14T11:30:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -412,6 +412,7 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 11:22: Shipped on the principal's "ship": both images rebuilt and both containers restarted. Live check: public HTTPS 200 serving bundle `index-BAn4OVM2.js`; as Steve, `/api/google/linkedin` returned 200 with 5 items, the first "Brian just messaged you", and its link points at linkedin.com.
 - 2026-12-14 11:27: Bug reported (Errata ERR-20261214-002806-ea81): links resolved to a bare `comm/messaging/` hub from a job-alert digest header. F10 extended with ISC-104 and ISC-105: the extractor now ignores bare hub URLs and uses the email subject to prefer the matching content type (job posting, message thread, invitation, feed update, newsletter).
 - 2026-12-14 11:29: Fixed and verified: bare hub URLs are dropped, the subject selects the target (jobs/view, messaging/thread, mynetwork, feed/update, pulse), and the tests cover both the job-alert and the bare-hub cases. LinkedIn 4/4; backend 192/195 with only the known pre-existing failures. Not deployed yet.
+- 2026-12-14 11:30: Shipped on the principal's "ship": the backend image was rebuilt and its container restarted. Live check as Steve: 5 items; message items resolve to `/comm/messaging/thread/<id>` and job items to `/comm/jobs/view/<id>`; no item resolves to a bare hub.
 
 ## Verification
 
