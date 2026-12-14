@@ -10,6 +10,7 @@ const UserSchema = new mongoose.Schema({
   googleId: { type: String, unique: true, sparse: true }, // Allow null/undefined for non-google users
   isAdmin: { type: Boolean, default: false },
   timezone: { type: String, default: 'Australia/Sydney' },
+  portalRefreshMinutes: { type: Number, default: 5 },
   lastLoginAt: { type: Date },
   googleRefreshToken: { type: String },
   googleScopes: { type: String },
@@ -93,7 +94,7 @@ export async function register(req, res) {
     await newUser.save();
 
     const token = generateToken(newUser);
-    res.status(201).json({ message: 'User registered successfully', token, user: { id: newUser._id, email: newUser.email, isAdmin: newUser.isAdmin, timezone: newUser.timezone } });
+    res.status(201).json({ message: 'User registered successfully', token, user: { id: newUser._id, email: newUser.email, isAdmin: newUser.isAdmin, timezone: newUser.timezone, portalRefreshMinutes: newUser.portalRefreshMinutes || 5 } });
   } catch (error) {
     console.error('Error registering user:', error);
     res.status(500).json({ error: error.message });
@@ -123,7 +124,7 @@ export async function login(req, res) {
     await user.save();
 
     const token = generateToken(user);
-    res.json({ message: 'Login successful', token, user: { id: user._id, email: user.email, isAdmin: user.isAdmin, timezone: user.timezone || 'Australia/Sydney' } });
+    res.json({ message: 'Login successful', token, user: { id: user._id, email: user.email, isAdmin: user.isAdmin, timezone: user.timezone || 'Australia/Sydney', portalRefreshMinutes: user.portalRefreshMinutes || 5 } });
   } catch (error) {
     console.error('Error logging in:', error);
     res.status(500).json({ error: error.message });
@@ -177,7 +178,7 @@ export async function googleLogin(req, res) {
     }
 
     const token = generateToken(user);
-    res.json({ message: 'Google login successful', token, user: { id: user._id, email: user.email, isAdmin: user.isAdmin, timezone: user.timezone || 'Australia/Sydney' } });
+    res.json({ message: 'Google login successful', token, user: { id: user._id, email: user.email, isAdmin: user.isAdmin, timezone: user.timezone || 'Australia/Sydney', portalRefreshMinutes: user.portalRefreshMinutes || 5 } });
   } catch (error) {
     console.error('Detailed Google Auth Error:', error);
     res.status(500).json({ error: 'Google authentication failed' });
@@ -191,7 +192,7 @@ export async function me(req, res) {
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
-    res.json({ id: user._id, email: user.email, isAdmin: !!user.isAdmin, timezone: user.timezone || 'Australia/Sydney' });
+    res.json({ id: user._id, email: user.email, isAdmin: !!user.isAdmin, timezone: user.timezone || 'Australia/Sydney', portalRefreshMinutes: user.portalRefreshMinutes || 5 });
   } catch (error) {
     console.error('Error loading current user:', error);
     res.status(500).json({ error: error.message });
@@ -219,6 +220,26 @@ export async function updateTimezone(req, res) {
     res.json({ timezone: user.timezone });
   } catch (error) {
     console.error('Error updating time zone:', error);
+    res.status(500).json({ error: error.message });
+  }
+}
+
+// --- Update Portal Auto-Refresh Interval ---
+export async function updatePortalRefresh(req, res) {
+  try {
+    const { minutes } = req.body || {};
+    if (!Number.isInteger(minutes) || minutes < 1 || minutes > 60) {
+      return res.status(400).json({ error: 'Refresh interval must be a whole number of minutes between 1 and 60' });
+    }
+    const user = req.dbUser || await User.findById(req.user.id);
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+    user.portalRefreshMinutes = minutes;
+    await user.save();
+    res.json({ portalRefreshMinutes: user.portalRefreshMinutes });
+  } catch (error) {
+    console.error('Error updating portal refresh interval:', error);
     res.status(500).json({ error: error.message });
   }
 }

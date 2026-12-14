@@ -432,7 +432,14 @@ function App() {
           }}
         />
       ) : activeView === 'portal' ? (
-        <Portal user={user} onOpenChat={() => setActiveView('chat')} />
+        <Portal
+          user={user}
+          onOpenChat={() => setActiveView('chat')}
+          onUserChange={(next) => {
+            setUser(next);
+            localStorage.setItem('user', JSON.stringify(next));
+          }}
+        />
       ) : (
         <MainChat
           chatHistory={chatHistory}

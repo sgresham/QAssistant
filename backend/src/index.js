@@ -9,7 +9,7 @@ import { createMcpExpressApp } from '@modelcontextprotocol/express';
 import { McpServer } from '@modelcontextprotocol/server';
 import { NodeStreamableHTTPServerTransport } from '@modelcontextprotocol/node';
 import * as z from 'zod/v4';
-import { authenticateToken, initializeDefaultAdmin, register, login, googleLogin, me, updateTimezone } from './auth.js';
+import { authenticateToken, initializeDefaultAdmin, register, login, googleLogin, me, updateTimezone, updatePortalRefresh } from './auth.js';
 import { requireAdmin, listUsers, deleteUser } from './users.js';
 import { Folder, Conversation, dbConnected, McpServer as McpServerModel } from './db.js';
 import { getFolders, createFolder, updateFolder, deleteFolder } from './folders.js';
@@ -89,6 +89,7 @@ app.post('/api/auth/login', login);
 app.post('/api/auth/google', googleLogin);
 app.get('/api/auth/me', authenticateToken, me);
 app.put('/api/auth/timezone', authenticateToken, updateTimezone);
+app.put('/api/auth/portal-refresh', authenticateToken, updatePortalRefresh);
 
 // --- Folder API Endpoints (Protected) ---
 app.get('/api/folders', authenticateToken, getFolders);

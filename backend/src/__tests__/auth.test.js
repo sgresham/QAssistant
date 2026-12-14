@@ -468,3 +468,65 @@ describe('time zone', () => {
     expect(statusCode).toBe(400);
   });
 });
+
+describe('portal refresh', () => {
+  let register;
+  let me;
+  let updatePortalRefresh;
+
+  beforeEach(async () => {
+    const authModule = await import('../auth.js');
+    register = authModule.register;
+    me = authModule.me;
+    updatePortalRefresh = authModule.updatePortalRefresh;
+  });
+
+  it('defaults the portal refresh interval to 5 minutes', async () => {
+    const jsonCalls = [];
+    const res = {
+      status: vi.fn().mockReturnThis(),
+      json: function (data) { jsonCalls.push(data); }
+    };
+    await register({ body: { email: 'refreshdefault@test.com', password: 'strongpass' } }, res);
+    expect(jsonCalls[0].user.portalRefreshMinutes).toBe(5);
+  });
+
+  it('returns the saved portal refresh interval from me', async () => {
+    const User = getUserModel();
+    const user = await User.create({ email: 'refreshme@test.com', password: 'hash', portalRefreshMinutes: 15 });
+    const jsonCalls = [];
+    const res = { json: function (data) { jsonCalls.push(data); } };
+    await me({ user: { id: user._id.toString() }, dbUser: user }, res);
+    expect(jsonCalls[0].portalRefreshMinutes).toBe(15);
+  });
+
+  it('saves the portal refresh interval', async () => {
+    const User = getUserModel();
+    const user = await User.create({ email: 'refreshsave@test.com', password: 'hash' });
+    const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
+    await updatePortalRefresh({
+      user: { id: user._id.toString() },
+      dbUser: user,
+      body: { minutes: 10 }
+    }, res);
+    expect(res.json).toHaveBeenCalledWith({ portalRefreshMinutes: 10 });
+    const updated = await User.findById(user._id);
+    expect(updated.portalRefreshMinutes).toBe(10);
+  });
+
+  it('rejects an invalid portal refresh interval', async () => {
+    const User = getUserModel();
+    const user = await User.create({ email: 'refreshbad@test.com', password: 'hash' });
+    let statusCode;
+    const res = {
+      status: function (code) { statusCode = code; return this; },
+      json: vi.fn()
+    };
+    await updatePortalRefresh({
+      user: { id: user._id.toString() },
+      dbUser: user,
+      body: { minutes: 0 }
+    }, res);
+    expect(statusCode).toBe(400);
+  });
+});

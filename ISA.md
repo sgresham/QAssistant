@@ -3,10 +3,10 @@ project: QAssistant
 name: QAssistant
 task: "Project ISA — QAssistant"
 phase: scoping
-progress: 120/130
+progress: 126/136
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T15:06:00+11:00
+updated: 2026-12-15T09:33:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -265,6 +265,17 @@ Reach: / → settings "Time Zone" ; / → portal heading greeting
 - [x] ISC-129: An invalid time zone is rejected.
 - [x] ISC-130: Both compose services run with TZ=Australia/Sydney.
 
+### F14 · PortalRefresh
+Why: The portal should stay current while it stays open, reload on demand, and let Steve choose how often it reloads.
+Reach: / → portal header select "Auto-refresh interval" ; / → portal header button "Refresh now"
+
+- [x] ISC-131: The portal auto-refreshes its data every 5 minutes by default.
+- [x] ISC-132: The auto-refresh interval can be adjusted from the portal.
+- [x] ISC-133: The chosen refresh interval persists on the account.
+- [x] ISC-134: A Refresh now button reloads the portal data immediately.
+- [x] ISC-135: An invalid refresh interval is rejected.
+- [x] ISC-136: Anti: no auto-refresh fires after the portal closes.
+
 ## Test Strategy
 
 | isc | type | check | threshold | tool | anchors_to | severity | tier |
@@ -399,6 +410,12 @@ Reach: / → settings "Time Zone" ; / → portal heading greeting
 | ISC-128 | bash | greeting follows the zone | morning vs afternoon | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "greeting"` | literal |  |  |
 | ISC-129 | bash | invalid zone rejected | status 400 | `cd backend && npx vitest run src/__tests__/auth.test.js -t "invalid time zone"` | literal |  |  |
 | ISC-130 | bash | compose sets TZ Sydney | two services | `cd /home/steve/QAssistant && test "$(grep -c 'TZ=Australia/Sydney' docker-compose.yml)" = "2"` | literal |  |  |
+| ISC-131 | bash | portal auto-refreshes every 5 minutes by default | a refresh fires at 5 min | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "auto-refreshes every five minutes"` | literal |  |  |
+| ISC-132 | bash | auto-refresh interval adjustable from the portal | select saves the new interval | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "changes the auto-refresh interval"` | literal |  |  |
+| ISC-133 | bash | chosen interval persists on the account | default 5, saved value returned | `cd backend && npx vitest run src/__tests__/auth.test.js -t "portal refresh"` | literal |  |  |
+| ISC-134 | bash | Refresh now reloads portal data | refetches immediately | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "refresh now"` | literal |  |  |
+| ISC-135 | bash | invalid refresh interval rejected | status 400 | `cd backend && npx vitest run src/__tests__/auth.test.js -t "invalid portal refresh"` | literal |  |  |
+| ISC-136 | bash | timer cleared on portal close | no refresh after unmount | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "portal closes"` | literal |  |  |
 
 ## Harness
 
@@ -496,6 +513,8 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 15:00: F13 added with ISC-125..ISC-130 on the principal's request (Errata ERR-20261214-035825-0e85): accounts carry a time zone defaulting to Australia/Sydney, Settings offers the choice, the portal greeting follows it, invalid zones are rejected and both compose services set TZ=Australia/Sydney. The chat prompt already used Australia/Sydney; the portal previously used the browser clock and Settings had no such control.
 - 2026-12-14 15:11: Time zone setting built and verified: `User.timezone` defaults to `Australia/Sydney`; register/login/Google/`me` return it; `PUT /api/auth/timezone` validates IANA zones and persists; Settings has a Time Zone selector; the portal greeting uses the saved zone; both compose services carry `TZ=Australia/Sydney`. Backend 209/212 and frontend 65/71, with only the known pre-existing failures. Not deployed yet.
 - 2026-12-14 15:05: Shipped on the principal's "ship": both images were rebuilt and both containers restarted. Live check: public HTTPS 200 serving bundle `index-DQ35pzKn.js`; `printenv TZ` returned `Australia/Sydney` in both containers; as Steve, `/api/auth/me` returned `Australia/Sydney`, a save to `Australia/Perth` returned 200 and was reflected by `me`, `Mars/Olympus` returned 400, and Sydney was restored. UI at 1440px and 390px: the portal greeted "Good afternoon, steve" and Settings showed Time Zone `Australia/Sydney`, with no page errors; captures `timezone-settings-desktop.png`, `timezone-settings-phone.png`, `timezone-portal-desktop.png` and `timezone-portal-phone.png`.
+- 2026-12-15 09:26: F14 added with ISC-131..ISC-136 on the principal's request (Errata ERR-20261214-222517-86d2): the portal auto-refreshes its data every 5 minutes by default, the interval is adjustable from the portal header, the choice persists on the account through `PUT /api/auth/portal-refresh`, a Refresh now button refetches immediately, an invalid interval is rejected, and leaving the portal clears the timer.
+- 2026-12-15 09:33: F14 built and verified: the portal header has an Auto-refresh select (1, 2, 5, 10, 15, 30 min; default 5) and a Refresh now button; the interval saves to the account through `PUT /api/auth/portal-refresh` (1–60 minutes, 400 otherwise) and the timer clears on unmount. New tests 4/4 backend and 4/4 frontend; full backend 213/216 and frontend 69/75 with only the known pre-existing failures. Local browser run at 1440px and 390px: default 5 shown, Refresh now refetched todos, news, status and keep, choosing 1 min fired the timer within 66s, no overflow and no page errors; captures `portal-refresh-desktop.png` and `portal-refresh-phone.png`. Not deployed yet.
 
 ## Verification
 
@@ -576,6 +595,8 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - ISC-126, ISC-128: `Settings.test.jsx` 11/11 and `Portal.test.jsx` 24/24 2026-12-14 — the saved zone is shown and saved; the greeting is morning in Sydney and afternoon in New York at the same instant.
 - ISC-130: `grep -c 'TZ=Australia/Sydney' docker-compose.yml` 2026-12-14 — 2. Live: `printenv TZ` in both containers returned `Australia/Sydney`.
 - ISC-125..ISC-130 live 2026-12-14: `/api/auth/me` returned Sydney; saving Perth persisted and was restored; an invalid zone returned 400; the portal greeted "Good afternoon" and Settings showed Sydney at 1440px and 390px with no page errors.
+- ISC-131..ISC-136: `auth.test.js -t "portal refresh"` 4/4 and `Portal.test.jsx -t "portal refresh"` 4/4 on 2026-12-15; full backend 213/216 and frontend 69/75 with only the pre-existing TTS and Login/MainChat failures; `vite build` exit 0 emitting `dist/index.html`.
+- ISC-131..ISC-136 live local 2026-12-15: `/api/auth/me` returned `portalRefreshMinutes: 5`; saving 10 persisted and returned 10; 0 returned 400 and 5 was restored; at 1440px and 390px the header showed "Auto-refresh" at 5 min and "Refresh now", Refresh now requested `/api/todos`, `/api/google/status`, `/api/google/keep` and `/api/news`, choosing 1 min and waiting 66s fired one refresh round, no overflow and no page errors; captures `portal-refresh-desktop.png`, `portal-refresh-phone.png`.
 
 ## Status
 

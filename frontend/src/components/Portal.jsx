@@ -27,6 +27,9 @@ const sampleLinkedIn = [
   { title: '1 new message', meta: 'Recruiter · Yesterday' }
 ];
 
+const REFRESH_OPTIONS = [1, 2, 5, 10, 15, 30];
+const DEFAULT_REFRESH_MINUTES = 5;
+
 export function greetingFor(timezone = 'Australia/Sydney', now = new Date()) {
   let hour;
   try {
@@ -63,7 +66,7 @@ const newsMeta = (item, showTopic) => [
   timeAgo(item.publishedAt)
 ].filter(Boolean).join(' · ');
 
-function Portal({ user, onOpenChat }) {
+function Portal({ user, onOpenChat, onUserChange }) {
   const [todos, setTodos] = useState([]);
   const [newTodo, setNewTodo] = useState('');
   const [error, setError] = useState('');
@@ -74,6 +77,8 @@ function Portal({ user, onOpenChat }) {
   const [modal, setModal] = useState(null);
   const [modalLimit, setModalLimit] = useState(10);
   const [newsLimit, setNewsLimit] = useState(3);
+  const [refreshMinutes, setRefreshMinutes] = useState(user?.portalRefreshMinutes || DEFAULT_REFRESH_MINUTES);
+  const [refreshError, setRefreshError] = useState('');
 
   useEffect(() => {
     fetchTodos();
@@ -81,6 +86,42 @@ function Portal({ user, onOpenChat }) {
     fetchKeep();
     fetchNews();
   }, []);
+
+  useEffect(() => {
+    setRefreshMinutes(user?.portalRefreshMinutes || DEFAULT_REFRESH_MINUTES);
+  }, [user?.portalRefreshMinutes]);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      fetchTodos();
+      fetchGoogle();
+      fetchKeep();
+      fetchNews();
+    }, refreshMinutes * 60 * 1000);
+    return () => clearInterval(timer);
+  }, [refreshMinutes]);
+
+  const handleRefreshChange = async (event) => {
+    const next = Number(event.target.value);
+    const previous = refreshMinutes;
+    setRefreshMinutes(next);
+    setRefreshError('');
+    try {
+      const data = await apiPut('/api/auth/portal-refresh', { minutes: next });
+      if (onUserChange) onUserChange({ ...user, portalRefreshMinutes: data.portalRefreshMinutes });
+    } catch (err) {
+      console.error('Failed to save the refresh interval:', err);
+      setRefreshMinutes(previous);
+      setRefreshError('Failed to save the refresh interval.');
+    }
+  };
+
+  const refreshNow = () => {
+    fetchTodos();
+    fetchGoogle();
+    fetchKeep();
+    fetchNews();
+  };
 
   const fetchNews = async () => {
     try {
@@ -413,10 +454,29 @@ function Portal({ user, onOpenChat }) {
           <h1>{greetingFor(user?.timezone)}{name ? `, ${name}` : ''}</h1>
           <p className="portal-subtitle">What needs you today</p>
         </div>
-        <button className="btn-primary portal-chat-btn" onClick={onOpenChat}>
-          Chat
-        </button>
+        <div className="portal-header-actions">
+          <label className="portal-refresh-control">
+            <span>Auto-refresh</span>
+            <select
+              className="portal-refresh-select"
+              aria-label="Auto-refresh interval"
+              value={refreshMinutes}
+              onChange={handleRefreshChange}
+            >
+              {REFRESH_OPTIONS.map((minutes) => (
+                <option key={minutes} value={minutes}>{minutes} min</option>
+              ))}
+            </select>
+          </label>
+          <button type="button" className="btn-secondary" onClick={refreshNow}>
+            Refresh now
+          </button>
+          <button className="btn-primary portal-chat-btn" onClick={onOpenChat}>
+            Chat
+          </button>
+        </div>
       </div>
+      {refreshError && <div className="error-message">{refreshError}</div>}
 
       <div className="portal-grid">
         {google.connected ? (

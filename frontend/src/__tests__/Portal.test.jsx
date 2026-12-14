@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
 import Portal, { greetingFor } from '../components/Portal';
 import { apiGet, apiPost, apiPut, apiDelete } from '../api';
 
@@ -400,5 +400,80 @@ describe('Daily portal', () => {
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Show more' }));
     expect(within(dialog).getByText('Australian news story 6')).toBeInTheDocument();
+  });
+
+  describe('portal refresh', () => {
+    beforeEach(() => {
+      vi.clearAllMocks();
+      apiGet.mockResolvedValue([]);
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('auto-refreshes every five minutes by default', async () => {
+      vi.useFakeTimers();
+      renderPortal();
+      await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+      const before = apiGet.mock.calls.length;
+
+      await act(async () => { await vi.advanceTimersByTimeAsync(5 * 60 * 1000 - 1); });
+      expect(apiGet.mock.calls.length).toBe(before);
+
+      await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+      expect(apiGet.mock.calls.length).toBeGreaterThan(before);
+    });
+
+    it('changes the auto-refresh interval', async () => {
+      vi.useFakeTimers();
+      apiPut.mockResolvedValue({ portalRefreshMinutes: 10 });
+      const onUserChange = vi.fn();
+      render(
+        <Portal
+          user={{ email: 'steve@test.com', portalRefreshMinutes: 15 }}
+          onOpenChat={() => {}}
+          onUserChange={onUserChange}
+        />
+      );
+      await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+      expect(screen.getByLabelText('Auto-refresh interval')).toHaveValue('15');
+
+      fireEvent.change(screen.getByLabelText('Auto-refresh interval'), { target: { value: '10' } });
+      await act(async () => {});
+      expect(apiPut).toHaveBeenCalledWith('/api/auth/portal-refresh', { minutes: 10 });
+      expect(onUserChange).toHaveBeenCalledWith(expect.objectContaining({ portalRefreshMinutes: 10 }));
+
+      const before = apiGet.mock.calls.length;
+      await act(async () => { await vi.advanceTimersByTimeAsync(5 * 60 * 1000); });
+      expect(apiGet.mock.calls.length).toBe(before);
+
+      await act(async () => { await vi.advanceTimersByTimeAsync(5 * 60 * 1000); });
+      expect(apiGet.mock.calls.length).toBeGreaterThan(before);
+    });
+
+    it('refresh now reloads the portal data', async () => {
+      renderPortal();
+      await screen.findByText('To-dos');
+      apiGet.mockClear();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Refresh now' }));
+
+      await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/api/todos'));
+      expect(apiGet).toHaveBeenCalledWith('/api/news');
+      expect(apiGet).toHaveBeenCalledWith('/api/google/status');
+      expect(apiGet).toHaveBeenCalledWith('/api/google/keep');
+    });
+
+    it('stops the auto-refresh timer when the portal closes', async () => {
+      vi.useFakeTimers();
+      const { unmount } = renderPortal();
+      await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+      unmount();
+      const before = apiGet.mock.calls.length;
+
+      await act(async () => { await vi.advanceTimersByTimeAsync(10 * 60 * 1000); });
+      expect(apiGet.mock.calls.length).toBe(before);
+    });
   });
 });
