@@ -17,6 +17,41 @@ const todo = {
   createdAt: '2026-12-14T08:00:00.000Z',
 };
 
+function newsTopic(key, label, count) {
+  return {
+    key,
+    label,
+    items: Array.from({ length: count }, (_, index) => ({
+      title: `${label} story ${index + 1}`,
+      link: `https://example.com/${key}/${index + 1}`,
+      source: `${label} source`,
+      publishedAt: '2026-12-14T02:00:00.000Z',
+      topic: key,
+      topicLabel: label,
+    })),
+  };
+}
+
+const newsPayload = {
+  topics: [
+    newsTopic('australia', 'Australian news', 6),
+    newsTopic('uspolitics', 'US politics', 2),
+    newsTopic('ai', 'AI', 2),
+    newsTopic('cyber', 'Cyber', 2),
+    newsTopic('uplifting', 'Uplifting', 2),
+  ],
+};
+
+function mockApisWithNews() {
+  apiGet.mockImplementation((url) => {
+    if (url === '/api/news') return Promise.resolve(newsPayload);
+    if (url === '/api/google/status') return Promise.resolve({ connected: false });
+    if (url === '/api/google/keep') return Promise.resolve([]);
+    if (url === '/api/todos') return Promise.resolve([todo]);
+    return Promise.resolve([]);
+  });
+}
+
 function renderPortal(onOpenChat = () => {}) {
   return render(<Portal user={{ email: 'steve@test.com' }} onOpenChat={onOpenChat} />);
 }
@@ -39,7 +74,7 @@ describe('Daily portal', () => {
   it('marks integration sections as placeholders', async () => {
     renderPortal();
     await screen.findByText('To-dos');
-    expect(screen.getAllByText('Sample')).toHaveLength(3);
+    expect(screen.getAllByText('Sample')).toHaveLength(2);
   });
 
   it('chat nav opens the chat view', async () => {
@@ -318,5 +353,46 @@ describe('Daily portal', () => {
 
     await waitFor(() => expect(apiDelete).toHaveBeenCalledWith('/api/todos/t1'));
     await waitFor(() => expect(screen.queryByText('Renew registration')).not.toBeInTheDocument());
+  });
+
+  it('shows live news instead of samples', async () => {
+    mockApisWithNews();
+    renderPortal();
+
+    expect(await screen.findByText('Australian news story 1')).toBeInTheDocument();
+    expect(screen.getByText('Live')).toBeInTheDocument();
+  });
+
+  it('opens a news link in a new tab', async () => {
+    mockApisWithNews();
+    renderPortal();
+
+    const link = await screen.findByRole('link', { name: 'Australian news story 1' });
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(link.getAttribute('href')).toBe('https://example.com/australia/1');
+  });
+
+  it('shows news groups in the modal', async () => {
+    mockApisWithNews();
+    renderPortal();
+
+    fireEvent.click(await screen.findByRole('button', { name: /News/ }));
+    const dialog = screen.getByRole('dialog', { name: 'News' });
+    for (const label of ['Australian news', 'US politics', 'AI', 'Cyber', 'Uplifting']) {
+      expect(within(dialog).getByRole('heading', { name: label })).toBeInTheDocument();
+    }
+  });
+
+  it('news show more reveals extra stories', async () => {
+    mockApisWithNews();
+    renderPortal();
+
+    fireEvent.click(await screen.findByRole('button', { name: /News/ }));
+    const dialog = screen.getByRole('dialog', { name: 'News' });
+    expect(within(dialog).queryByText('Australian news story 6')).not.toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Show more' }));
+    expect(within(dialog).getByText('Australian news story 6')).toBeInTheDocument();
   });
 });

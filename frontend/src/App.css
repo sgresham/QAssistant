@@ -1502,6 +1502,22 @@ body {
   text-decoration: underline;
 }
 
+.news-group {
+  margin-bottom: 1.1rem;
+}
+
+.news-group:last-child {
+  margin-bottom: 0;
+}
+
+.news-group-title {
+  margin: 0 0 0.45rem;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #7a8396;
+}
+
 .email-card .portal-list li:last-child {
   border-bottom: none;
 }

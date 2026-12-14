@@ -3,10 +3,10 @@ project: QAssistant
 name: QAssistant
 task: "Project ISA — QAssistant"
 phase: scoping
-progress: 107/117
+progress: 114/124
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T12:12:00+11:00
+updated: 2026-12-14T13:20:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -21,7 +21,7 @@ QAssistant is a private, multi-user AI assistant where anyone Steve invites sign
 
 ### L2 · Summary
 
-QAssistant is a self-hosted, multi-user AI chat application whose streaming answers, long-term memory, tool use and MCP connections make it a working assistant rather than a chat window.
+QAssistant is a self-hosted, multi-user AI chat application whose streaming answers, long-term memory, tool use, MCP connections and daily portal of mail, calendar, news and tasks make it a working assistant rather than a chat window.
 
 - Any invited person can register or sign in with Google, and each person's chats, folders and providers stay private to them.
 - Answers stream in, remember earlier turns, generate their own titles, and can call built-in and MCP tools in a bounded loop.
@@ -34,7 +34,7 @@ QAssistant is a self-hosted, full-stack AI chat application for a small set of k
 
 At its best the app behaves like a working assistant, not a chat window. A question streams back token by token over SSE; before answering, the backend assembles one system prompt from the folder's stored prompt, the user's long-term Honcho memory and temporal context, attaches the available built-in and MCP tools, and runs the model/tool loop for up to five iterations. Each conversation stores its own system-prompt snapshot and hash at creation, keeps its full message history, and gets an auto-generated title. Users organise conversations into folders with per-folder system prompts, pick from their configured AI providers and models, and can switch themes and sidebar position. Text-to-speech reads assistant messages aloud through the user's ElevenLabs provider.
 
-The app also exposes its own MCP server for external clients and connects out to user-configured MCP servers. Above the conversation view sits a daily portal: the first screen after sign-in gathers important messages and email, LinkedIn activity, news worth reading and the user's own to-do list into one page, with the chat assistant one click away. The first three sections are clearly marked placeholders until real integrations land; the to-do list is real, stored per user and survives reloads. It refuses to be a public consumer product: there is no billing, no mobile app, no sharing, no organisation tenancy and no role system beyond the administrator who can see and remove registered accounts. The one-sentence test of done: an invited person signs in, sees what needs them on the portal, asks a question, gets a streamed answer that remembers the thread and uses a tool when useful, and the administrator can remove that person's account and know their data went with it.
+The app also exposes its own MCP server for external clients and connects out to user-configured MCP servers. Above the conversation view sits a daily portal: the first screen after sign-in gathers important messages and email, LinkedIn activity, news worth reading and the user's own to-do list into one page, with the chat assistant one click away. Messages and email, LinkedIn and news are live integrations from Steve's own data; Google Keep shows a setup state until its service-account key is added, and the to-do list is real, stored per user and survives reloads. It refuses to be a public consumer product: there is no billing, no mobile app, no sharing, no organisation tenancy and no role system beyond the administrator who can see and remove registered accounts. The one-sentence test of done: an invited person signs in, sees what needs them on the portal, asks a question, gets a streamed answer that remembers the thread and uses a tool when useful, and the administrator can remove that person's account and know their data went with it.
 
 ## Problem
 
@@ -163,7 +163,7 @@ Reach: / → portal sections "Messages & Email", "LinkedIn", "News", "To-dos" ; 
 
 - [x] ISC-52: Signing in opens the portal as the default view.
 - [x] ISC-53: The portal shows four sections: Messages & Email, LinkedIn, News, To-dos.
-- [x] ISC-54: The three integration sections show sample cards marked as placeholders.
+- [x] ISC-54: The not-yet-connected integration sections show sample cards marked as placeholders.
 - [x] ISC-55: A nav control switches from the portal to the chat view.
 - [x] ISC-56: The To-dos section lets the user add a task.
 - [x] ISC-57: A user's tasks persist across reloads.
@@ -241,6 +241,18 @@ Reach: / → settings "Connected Services" ; / → settings button "Reconnect" ;
 - [x] ISC-86: Disconnecting revokes the stored token at the provider.
 - [x] ISC-87: Disconnecting clears the account's stored connection.
 - [x] ISC-88: Disconnecting asks for confirmation.
+
+### F12 · News
+Why: The portal's News card should show Steve's own interests from public feeds instead of a sample card.
+Reach: / → portal card "News" ; / → news headline link
+
+- [x] ISC-118: The news endpoint returns stories for all five requested topics.
+- [x] ISC-119: Every news story carries its topic, source, published time, link.
+- [x] ISC-120: A failed feed leaves the other topics populated.
+- [x] ISC-121: The news card shows live stories instead of sample items.
+- [x] ISC-122: A news headline opens its article in a new tab.
+- [x] ISC-123: The news modal groups stories by topic.
+- [x] ISC-124: The news modal reveals more stories with Show more.
 
 ## Test Strategy
 
@@ -363,6 +375,13 @@ Reach: / → settings "Connected Services" ; / → settings button "Reconnect" ;
 | ISC-115 | bash | email modal shows more | extra items revealed | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "show more"` | literal |  |  |
 | ISC-116 | bash | chat exposes Google data tools | four tool names | `cd backend && npx vitest run src/__tests__/tools.test.js -t "google data tools"` | literal |  |  |
 | ISC-117 | bash | email tool returns latest messages | mapped message | `cd backend && npx vitest run src/__tests__/google.test.js -t "recent emails"` | literal |  |  |
+| ISC-118 | bash | endpoint covers five topics | five topics | `cd backend && npx vitest run src/__tests__/news.test.js -t "five topics"` | literal |  |  |
+| ISC-119 | bash | every story has its fields | fields present | `cd backend && npx vitest run src/__tests__/news.test.js -t "story fields"` | literal |  |  |
+| ISC-120 | bash | failed feed leaves others | other topics populated | `cd backend && npx vitest run src/__tests__/news.test.js -t "failed feed"` | literal |  |  |
+| ISC-121 | bash | card shows live stories | Live badge, no Sample | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "live news"` | literal |  |  |
+| ISC-122 | bash | headline opens the article | new-tab link | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "news link"` | literal |  |  |
+| ISC-123 | bash | modal groups by topic | five group headings | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "news groups"` | literal |  |  |
+| ISC-124 | bash | modal shows more | extra stories revealed | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "news show more"` | literal |  |  |
 
 ## Harness
 
@@ -454,6 +473,8 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 12:08: F10 extended with ISC-116 and ISC-117 on the principal's approval (Errata ERR-20261214-010959-cd3e): the chat gains read-only `get_recent_emails`, `get_calendar_events`, `get_keep_notes` and `get_linkedin_updates` tools, executed with the signed-in user's context.
 - 2026-12-14 12:10: Chat data tools built and verified: the four tools are registered in TOOLS; execution receives `userId`/`userEmail` and reuses the Google, Keep and LinkedIn fetch functions. The HTTP handlers were refactored onto the same functions. Google 13/13, tools 10/10, Keep 2/2 and LinkedIn 4/4; backend 202/205 with only the known pre-existing failures. Not deployed yet.
 - 2026-12-14 12:12: Shipped on the principal's "ship": the backend image was rebuilt and its container restarted. Live chat check as Steve: asking "What was the last email I received? Use the get_recent_emails tool" produced a `tool_running` event and an answer naming the real latest email, "Greyhound picks 2026-12-14 (121 races)" from steve@gresham.id.au. The throwaway conversation was deleted.
+- 2026-12-14 13:18: F12 added with ISC-118..ISC-124 on the principal's request (Errata ERR-20261214-021454-9e6c): the News card draws live public RSS stories for Australian news, US politics, AI, cyber and uplifting news, each linked to its article, with a topic-grouped modal and Show more. ISC-54 narrowed to the still-placeholder sections because News is no longer a sample.
+- 2026-12-14 13:21: News built and verified: `/api/news` merges eleven public RSS feeds across the five topics with a ten-minute cache, a failed feed is isolated per topic, and the card shows one current story per topic with the grouped modal and Show more. Backend 205/208 and frontend 62/68, with only the known pre-existing failures. Not deployed yet.
 
 ## Verification
 
@@ -528,6 +549,8 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - ISC-115: `Portal.test.jsx -t "show more"` 2026-12-14 — pass.
 - ISC-116: `tools.test.js -t "google data tools"` 2026-12-14 — pass (10/10 tools suite).
 - ISC-117: `google.test.js -t "recent emails"` 2026-12-14 — pass (13/13 Google suite).
+- ISC-118..ISC-120: `news.test.js` 2026-12-14 — 3/3 pass; a direct live run returned 12 stories for each of the five topics with direct article URLs.
+- ISC-121..ISC-124: `Portal.test.jsx` 2026-12-14 — 23/23 pass; the production build emits `dist/index.html`.
 
 ## Status
 

@@ -48,6 +48,7 @@ import { getCalendarEvents, createCalendarEvent, deleteCalendarEvent } from './c
 import { getKeepNotes } from './keep.js';
 import { getLinkedInItems } from './linkedin.js';
 import { getEmailRules, saveEmailRule } from './emailRules.js';
+import { fetchNews } from './news.js';
 import {
   googleConnect,
   googleCallback,
@@ -153,6 +154,7 @@ app.get('/api/google/keep', authenticateToken, getKeepNotes);
 app.get('/api/google/linkedin', authenticateToken, getLinkedInItems);
 app.get('/api/email-rules', authenticateToken, getEmailRules);
 app.post('/api/email-rules', authenticateToken, saveEmailRule);
+app.get('/api/news', authenticateToken, fetchNews);
 
 // --- Connected Services (Protected) ---
 app.get('/api/connections', authenticateToken, listConnections);

@@ -27,45 +27,25 @@ const sampleLinkedIn = [
   { title: '1 new message', meta: 'Recruiter · Yesterday' }
 ];
 
-const sampleNews = [
-  { title: 'Why memory is the next AI battleground', meta: 'The Verge · 2h ago' },
-  { title: 'Australia’s grid hits a new renewables record', meta: 'ABC News · 4h ago' },
-  { title: 'The quiet return of local-first software', meta: 'Hacker News · 6h ago' }
-];
-
-const icons = {
-  messages: FaPaperPlane,
-  linkedin: FaLinkedin,
-  news: FaNewspaper
-};
-
-function PlaceholderSection({ id, title, items, onTitleClick }) {
-  const Icon = icons[id];
-  return (
-    <section className="portal-card">
-      <div className="portal-card-header">
-        <h2>
-          {onTitleClick ? (
-            <button type="button" className="portal-title-btn" onClick={onTitleClick}>
-              <Icon className="portal-section-icon" /> {title}
-            </button>
-          ) : (
-            <><Icon className="portal-section-icon" /> {title}</>
-          )}
-        </h2>
-        <span className="placeholder-badge">Sample</span>
-      </div>
-      <ul className="portal-list">
-        {items.map((item) => (
-          <li key={item.title}>
-            <span className="portal-item-title">{item.title}</span>
-            <span className="portal-item-meta">{item.meta}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
+function timeAgo(value) {
+  if (!value) return '';
+  const time = Date.parse(value);
+  if (Number.isNaN(time)) return '';
+  const minutes = Math.max(0, Math.round((Date.now() - time) / 60000));
+  if (minutes < 1) return 'Just now';
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.round(hours / 24);
+  if (days < 7) return `${days}d ago`;
+  return new Date(time).toLocaleDateString();
 }
+
+const newsMeta = (item, showTopic) => [
+  showTopic ? item.topicLabel : null,
+  item.source,
+  timeAgo(item.publishedAt)
+].filter(Boolean).join(' · ');
 
 function Portal({ user, onOpenChat }) {
   const [todos, setTodos] = useState([]);
@@ -74,14 +54,30 @@ function Portal({ user, onOpenChat }) {
   const [google, setGoogle] = useState({ connected: false, messages: [], events: [], linkedin: [] });
   const [googleError, setGoogleError] = useState('');
   const [keep, setKeep] = useState({ configured: false, notes: [], error: '' });
+  const [news, setNews] = useState({ topics: [], error: '' });
   const [modal, setModal] = useState(null);
   const [modalLimit, setModalLimit] = useState(10);
+  const [newsLimit, setNewsLimit] = useState(3);
 
   useEffect(() => {
     fetchTodos();
     fetchGoogle();
     fetchKeep();
+    fetchNews();
   }, []);
+
+  const fetchNews = async () => {
+    try {
+      const data = await apiGet('/api/news');
+      const topics = Array.isArray(data?.topics)
+        ? data.topics.filter((topic) => topic && Array.isArray(topic.items))
+        : [];
+      setNews({ topics, error: '' });
+    } catch (err) {
+      console.error('Failed to load news:', err);
+      setNews({ topics: [], error: 'Failed to load news.' });
+    }
+  };
 
   const fetchKeep = async () => {
     try {
@@ -241,6 +237,22 @@ function Portal({ user, onOpenChat }) {
     </li>
   );
 
+  const renderNews = (item, showTopic = false) => (
+    <li key={`${item.topic}-${item.link || item.title}`}>
+      <a
+        className="portal-item-title portal-item-link"
+        href={item.link}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {item.title}
+      </a>
+      <span className="portal-item-meta">{newsMeta(item, showTopic)}</span>
+    </li>
+  );
+
+  const newsHighlights = news.topics.map((topic) => topic.items[0]).filter(Boolean);
+
   const EMAIL_GROUPS = [
     { key: 'needsYou', label: 'Needs you', limit: 5 },
     { key: 'updates', label: 'Updates', limit: 3 },
@@ -304,16 +316,33 @@ function Portal({ user, onOpenChat }) {
     }
 
     if (modal.kind === 'news') {
+      const hasMore = news.topics.some((topic) => topic.items.length > newsLimit);
       return (
-        <CardModal title="News" onClose={() => setModal(null)}>
-          <ul className="portal-list">
-            {sampleNews.map((item) => (
-              <li key={item.title}>
-                <span className="portal-item-title">{item.title}</span>
-                <span className="portal-item-meta">{item.meta}</span>
-              </li>
-            ))}
-          </ul>
+        <CardModal
+          title="News"
+          onClose={() => setModal(null)}
+          footer={hasMore ? (
+            <button type="button" className="btn-primary" onClick={() => setNewsLimit((limit) => limit + 5)}>
+              Show more
+            </button>
+          ) : null}
+        >
+          {news.topics.length === 0 ? (
+            <p className="empty-state">No news stories right now.</p>
+          ) : (
+            news.topics.map((topic) => (
+              <section key={topic.key} className="news-group">
+                <h3 className="news-group-title">{topic.label}</h3>
+                {topic.items.length === 0 ? (
+                  <p className="empty-state">No stories right now.</p>
+                ) : (
+                  <ul className="portal-list">
+                    {topic.items.slice(0, newsLimit).map((item) => renderNews(item))}
+                  </ul>
+                )}
+              </section>
+            ))
+          )}
         </CardModal>
       );
     }
@@ -469,12 +498,32 @@ function Portal({ user, onOpenChat }) {
             </ul>
           )}
         </section>
-        <PlaceholderSection
-          id="news"
-          title="News"
-          items={sampleNews}
-          onTitleClick={() => setModal({ kind: 'news', title: 'News' })}
-        />
+        <section className="portal-card">
+          <div className="portal-card-header">
+            <h2>
+              <button
+                type="button"
+                className="portal-title-btn"
+                onClick={() => { setModal({ kind: 'news', title: 'News' }); setNewsLimit(3); }}
+              >
+                <FaNewspaper className="portal-section-icon" /> News
+              </button>
+            </h2>
+            {newsHighlights.length > 0 ? (
+              <span className="placeholder-badge live-badge">Live</span>
+            ) : (
+              <span className="placeholder-badge">Feed</span>
+            )}
+          </div>
+          {news.error && <div className="error-message">{news.error}</div>}
+          {newsHighlights.length === 0 ? (
+            <p className="empty-state">No news stories right now.</p>
+          ) : (
+            <ul className="portal-list">
+              {newsHighlights.map((item) => renderNews(item, true))}
+            </ul>
+          )}
+        </section>
 
         <section className="portal-card portal-todos">
           <div className="portal-card-header">
