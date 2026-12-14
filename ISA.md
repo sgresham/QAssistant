@@ -6,7 +6,7 @@ phase: scoping
 progress: 101/111
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T11:45:00+11:00
+updated: 2026-12-14T11:47:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -429,6 +429,7 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 11:39: Shipped on the principal's "ship": the backend image was rebuilt and its container restarted. Live check: public HTTPS 200; `admin`/`admin` still returns 401; the startup log reports the default admin already exists, so no account was recreated and the locked password stands.
 - 2026-12-14 11:43: F10 extended with ISC-107..ISC-111 on the principal's approval of the four-group classifier (Errata ERR-20261214-004337-fd78): Gmail messages are grouped into Needs you, Updates, Reading and Noise from Gmail labels, bulk headers and subject signals, with per-sender important/ignore rules overriding the classifier.
 - 2026-12-14 11:45: Classifier built and verified: `/api/google/gmail` fetches up to 20 unread inbox messages, classifies them into the four groups from labels, bulk headers, security/money/update subject signals and per-sender rules, sorts by group and caches five minutes; `/api/email-rules` stores important/ignore rules; the portal shows grouped email lists with star and ban buttons. Backend 199/202 and frontend 54/60, with only the known pre-existing failures. Not deployed yet.
+- 2026-12-14 11:47: Shipped on the principal's "ship": both images rebuilt and both containers restarted. Live check as Steve: public HTTPS 200 serving bundle `index-BQQDF7f4.js`; the classified feed returned 200 with 20 messages — 6 Needs you, 8 Updates, 0 Reading, 6 Noise; security alerts and the bank statement sit in Needs you. The self-sent "Greyhound picks" digests also landed in Needs you and look like Reading.
 
 ## Verification
 
