@@ -3,10 +3,10 @@ project: QAssistant
 name: QAssistant
 task: "Project ISA — QAssistant"
 phase: scoping
-progress: 95/105
+progress: 96/106
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T11:30:00+11:00
+updated: 2026-12-14T11:37:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -84,6 +84,7 @@ Reach: / → form "Email"/"Password" ; / → button "Sign in with Google"
 - [x] ISC-8: Google login creates an account on first sign-in.
 - [x] ISC-9: Google login links `googleId` onto an existing email-only account.
 - [x] ISC-10: A default `admin` account is created once on startup.
+- [x] ISC-106: The default admin account is only created when a password is configured.
 
 ### F2 · ChatAndConversations
 Why: The streamed, remembered answer is the product; everything else supports it.
@@ -244,6 +245,7 @@ Reach: / → settings "Connected Services" ; / → settings button "Reconnect" ;
 | ISC-8 | bash | first Google login creates an account | test passes | `cd backend && npx vitest run src/__tests__/auth.test.js -t "first google login"` | literal |  |  |
 | ISC-9 | bash | Google login links an existing account | test passes | `cd backend && npx vitest run src/__tests__/auth.test.js -t "links googleId"` | literal |  |  |
 | ISC-10 | bash | default admin created once | tests pass | `cd backend && npx vitest run src/__tests__/auth.test.js -t "initializeDefaultAdmin"` | literal |  |  |
+| ISC-106 | bash | default admin is never created without a password | tests pass | `cd backend && npx vitest run src/__tests__/auth.test.js -t "default admin password"` | literal |  |  |
 | ISC-11 | bash | conversation CRUD is per-user scoped | tests pass | `cd backend && npx vitest run src/__tests__/conversations.test.js -t "Conversation CRUD"` | literal |  |  |
 | ISC-12 | manual | chat answer arrives as an SSE stream | first token within 2s, stream closes cleanly | browser run: send "hello" and watch the network panel for `/api/chat` | derived: chat-stream |  |  |
 | ISC-13 | manual | chat messages persist to the conversation | reload shows the same messages | browser run: send "hello", reload, reopen the conversation | derived: chat-persistence |  |  |
@@ -413,6 +415,7 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 11:27: Bug reported (Errata ERR-20261214-002806-ea81): links resolved to a bare `comm/messaging/` hub from a job-alert digest header. F10 extended with ISC-104 and ISC-105: the extractor now ignores bare hub URLs and uses the email subject to prefer the matching content type (job posting, message thread, invitation, feed update, newsletter).
 - 2026-12-14 11:29: Fixed and verified: bare hub URLs are dropped, the subject selects the target (jobs/view, messaging/thread, mynetwork, feed/update, pulse), and the tests cover both the job-alert and the bare-hub cases. LinkedIn 4/4; backend 192/195 with only the known pre-existing failures. Not deployed yet.
 - 2026-12-14 11:30: Shipped on the principal's "ship": the backend image was rebuilt and its container restarted. Live check as Steve: 5 items; message items resolve to `/comm/messaging/thread/<id>` and job items to `/comm/jobs/view/<id>`; no item resolves to a bare hub.
+- 2026-12-14 11:37: Security fix on the principal's "set strong password" (Errata ERR-20261214-003727-85dd): the live `admin` account's password was replaced with a discarded random value, so `admin`/`admin` now returns 401 and the account is effectively locked; `initializeDefaultAdmin` now creates the account only from `DEFAULT_ADMIN_PASSWORD`; README and AGENTS no longer publish a default password. ISC-106 added and verified: auth 23/23, full backend 193/196.
 
 ## Verification
 
@@ -477,6 +480,7 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - ISC-100..ISC-101: `Portal.test.jsx` 2026-12-14 — 14/14 pass (LinkedIn items and links).
 - ISC-102..ISC-103: `linkedin.test.js` 2026-12-14 — 2/2 pass (endpoint and content-link extraction).
 - ISC-104..ISC-105: `linkedin.test.js` 2026-12-14 — 4/4 pass (job link preferred; bare hub ignored).
+- ISC-106: `auth.test.js -t "default admin password"` 2026-12-14 — pass (23/23 auth suite); full backend 193/196 (the 3 pre-existing TTS failures). Live: `admin`/`admin` returns 401.
 
 ## Status
 

@@ -201,9 +201,14 @@ export async function initializeDefaultAdmin() {
   try {
     const adminExists = await User.findOne({ email: 'admin' });
     if (!adminExists) {
-      const hashedPassword = await hashPassword('admin');
+      const configuredPassword = process.env.DEFAULT_ADMIN_PASSWORD;
+      if (!configuredPassword) {
+        console.log('ℹ️ No default admin created; set DEFAULT_ADMIN_PASSWORD to create one');
+        return;
+      }
+      const hashedPassword = await hashPassword(configuredPassword);
       await User.create({ email: 'admin', password: hashedPassword, isAdmin: true });
-      console.log('✅ Default admin user created (email: admin, password: admin)');
+      console.log('✅ Default admin user created from DEFAULT_ADMIN_PASSWORD');
     } else if (!adminExists.isAdmin) {
       adminExists.isAdmin = true;
       await adminExists.save();

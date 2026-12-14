@@ -372,18 +372,34 @@ describe('googleLogin', () => {
 });
 
 describe('initializeDefaultAdmin', () => {
-  it('creates admin user when none exists', async () => {
+  afterEach(() => {
+    delete process.env.DEFAULT_ADMIN_PASSWORD;
+  });
+
+  it('default admin password creates the account when configured', async () => {
+    process.env.DEFAULT_ADMIN_PASSWORD = 'configured-strong-pass';
     const authModule = await import('../auth.js');
     await authModule.initializeDefaultAdmin();
     const User = getUserModel();
     const admin = await User.findOne({ email: 'admin' });
     expect(admin).toBeDefined();
-    expect(await bcrypt.compare('admin', admin.password)).toBe(true);
+    expect(admin.isAdmin).toBe(true);
+    expect(await bcrypt.compare('configured-strong-pass', admin.password)).toBe(true);
+  });
+
+  it('default admin password is required to create the account', async () => {
+    delete process.env.DEFAULT_ADMIN_PASSWORD;
+    const authModule = await import('../auth.js');
+    await authModule.initializeDefaultAdmin();
+    const User = getUserModel();
+    const admin = await User.findOne({ email: 'admin' });
+    expect(admin).toBeNull();
   });
 
   it('does not create duplicate admin', async () => {
+    process.env.DEFAULT_ADMIN_PASSWORD = 'configured-strong-pass';
     const User = getUserModel();
-    await User.create({ email: 'admin', password: await bcrypt.hash('admin', 10) });
+    await User.create({ email: 'admin', password: await bcrypt.hash('configured-strong-pass', 10) });
     const authModule = await import('../auth.js');
     await authModule.initializeDefaultAdmin();
     const admins = await User.find({ email: 'admin' });

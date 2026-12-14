@@ -14,7 +14,7 @@ Monorepo with two packages:
 - JWT-based auth (24h token expiry, stored in `localStorage`)
 - Email/password registration and login (bcrypt password hashing)
 - Google OAuth via auth-code flow (`@react-oauth/google` frontend + `google-auth-library` backend)
-- Default admin account: email `admin`, password `admin` (auto-created on startup)
+- Default admin account: email `admin`, created only when `DEFAULT_ADMIN_PASSWORD` is set (no published default password)
 - All `/api/*` routes protected with `Bearer <token>` middleware (except `/api/auth/*`)
 
 ### Chat & Conversations
