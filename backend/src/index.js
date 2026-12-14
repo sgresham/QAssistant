@@ -47,6 +47,7 @@ import { getTodos, createTodo, updateTodo, deleteTodo } from './todos.js';
 import { getCalendarEvents, createCalendarEvent, deleteCalendarEvent } from './calendar.js';
 import { getKeepNotes } from './keep.js';
 import { getLinkedInItems } from './linkedin.js';
+import { getEmailRules, saveEmailRule } from './emailRules.js';
 import {
   googleConnect,
   googleCallback,
@@ -150,6 +151,8 @@ app.get('/api/google/gmail', authenticateToken, getGmailMessages);
 app.get('/api/google/calendar', authenticateToken, getGoogleCalendarEvents);
 app.get('/api/google/keep', authenticateToken, getKeepNotes);
 app.get('/api/google/linkedin', authenticateToken, getLinkedInItems);
+app.get('/api/email-rules', authenticateToken, getEmailRules);
+app.post('/api/email-rules', authenticateToken, saveEmailRule);
 
 // --- Connected Services (Protected) ---
 app.get('/api/connections', authenticateToken, listConnections);

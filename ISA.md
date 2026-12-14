@@ -3,10 +3,10 @@ project: QAssistant
 name: QAssistant
 task: "Project ISA — QAssistant"
 phase: scoping
-progress: 96/106
+progress: 101/111
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T11:39:00+11:00
+updated: 2026-12-14T11:45:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -201,6 +201,11 @@ Reach: / → calendar card groups "Today", "This week", "This month" ; / → cal
 - [x] ISC-103: The link extractor prefers content links over unsubscribe links.
 - [x] ISC-104: A job-alert item links to its job posting.
 - [x] ISC-105: The extractor ignores bare hub links.
+- [x] ISC-107: The Gmail endpoint assigns each message a priority group.
+- [x] ISC-108: Important, starred and security messages land in Needs you.
+- [x] ISC-109: Promotions, social and forum messages land in Noise.
+- [x] ISC-110: The messages card shows the priority groups.
+- [x] ISC-111: A sender rule overrides the classifier in both directions.
 
 ### F10 · GoogleData
 Why: The daily portal should show Steve's own Gmail and Google Calendar, not sample cards.
@@ -341,6 +346,11 @@ Reach: / → settings "Connected Services" ; / → settings button "Reconnect" ;
 | ISC-103 | bash | extractor prefers content links | feed link chosen | `cd backend && npx vitest run src/__tests__/linkedin.test.js -t "content link"` | literal |  |  |
 | ISC-104 | bash | job alert links to the posting | jobs/view chosen | `cd backend && npx vitest run src/__tests__/linkedin.test.js -t "job link"` | literal |  |  |
 | ISC-105 | bash | bare hub links are ignored | no link returned | `cd backend && npx vitest run src/__tests__/linkedin.test.js -t "bare hub"` | literal |  |  |
+| ISC-107 | bash | messages carry a priority group | group assigned | `cd backend && npx vitest run src/__tests__/emailPriority.test.js -t "priority group"` | literal |  |  |
+| ISC-108 | bash | important messages land in Needs you | group is needsYou | `cd backend && npx vitest run src/__tests__/emailPriority.test.js -t "important messages"` | literal |  |  |
+| ISC-109 | bash | promotions land in Noise | group is noise | `cd backend && npx vitest run src/__tests__/emailPriority.test.js -t "noise"` | literal |  |  |
+| ISC-110 | bash | card shows the priority groups | group headings visible | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "email groups"` | literal |  |  |
+| ISC-111 | bash | a sender rule overrides the classifier | rule wins | `cd backend && npx vitest run src/__tests__/emailPriority.test.js -t "sender rule"` | literal |  |  |
 
 ## Harness
 
@@ -417,6 +427,8 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 11:30: Shipped on the principal's "ship": the backend image was rebuilt and its container restarted. Live check as Steve: 5 items; message items resolve to `/comm/messaging/thread/<id>` and job items to `/comm/jobs/view/<id>`; no item resolves to a bare hub.
 - 2026-12-14 11:37: Security fix on the principal's "set strong password" (Errata ERR-20261214-003727-85dd): the live `admin` account's password was replaced with a discarded random value, so `admin`/`admin` now returns 401 and the account is effectively locked; `initializeDefaultAdmin` now creates the account only from `DEFAULT_ADMIN_PASSWORD`; README and AGENTS no longer publish a default password. ISC-106 added and verified: auth 23/23, full backend 193/196.
 - 2026-12-14 11:39: Shipped on the principal's "ship": the backend image was rebuilt and its container restarted. Live check: public HTTPS 200; `admin`/`admin` still returns 401; the startup log reports the default admin already exists, so no account was recreated and the locked password stands.
+- 2026-12-14 11:43: F10 extended with ISC-107..ISC-111 on the principal's approval of the four-group classifier (Errata ERR-20261214-004337-fd78): Gmail messages are grouped into Needs you, Updates, Reading and Noise from Gmail labels, bulk headers and subject signals, with per-sender important/ignore rules overriding the classifier.
+- 2026-12-14 11:45: Classifier built and verified: `/api/google/gmail` fetches up to 20 unread inbox messages, classifies them into the four groups from labels, bulk headers, security/money/update subject signals and per-sender rules, sorts by group and caches five minutes; `/api/email-rules` stores important/ignore rules; the portal shows grouped email lists with star and ban buttons. Backend 199/202 and frontend 54/60, with only the known pre-existing failures. Not deployed yet.
 
 ## Verification
 
@@ -482,6 +494,9 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - ISC-102..ISC-103: `linkedin.test.js` 2026-12-14 — 2/2 pass (endpoint and content-link extraction).
 - ISC-104..ISC-105: `linkedin.test.js` 2026-12-14 — 4/4 pass (job link preferred; bare hub ignored).
 - ISC-106: `auth.test.js -t "default admin password"` 2026-12-14 — pass (23/23 auth suite); full backend 193/196 (the 3 pre-existing TTS failures). Live: `admin`/`admin` returns 401.
+- ISC-107..ISC-109: `emailPriority.test.js` 2026-12-14 — 6/6 pass (groups, important, noise).
+- ISC-110: `Portal.test.jsx -t "email groups"` 2026-12-14 — pass (16/16 portal suite).
+- ISC-111: `emailPriority.test.js -t "sender rule"` 2026-12-14 — pass.
 
 ## Status
 

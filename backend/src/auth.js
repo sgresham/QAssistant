@@ -13,6 +13,7 @@ const UserSchema = new mongoose.Schema({
   googleRefreshToken: { type: String },
   googleScopes: { type: String },
   googleConnectedAt: { type: Date },
+  emailRules: { type: [{ match: String, action: String }], default: [] },
   createdAt: { type: Date, default: Date.now }
 });
 

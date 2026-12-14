@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   FaCheckSquare,
   FaRegCircle,
@@ -7,6 +7,8 @@ import {
   FaLinkedin,
   FaNewspaper,
   FaStickyNote,
+  FaStar,
+  FaBan,
   FaCheckSquare as FaTodo
 } from 'react-icons/fa';
 import { apiGet, apiPost, apiPut, apiDelete } from '../api';
@@ -165,6 +167,76 @@ function Portal({ user, onOpenChat }) {
     }
   };
 
+  const emailGroups = useMemo(() => {
+    const groups = { needsYou: [], updates: [], reading: [], noise: [] };
+    for (const message of google.messages) {
+      const group = groups[message.group] ? message.group : 'needsYou';
+      groups[group].push(message);
+    }
+    return groups;
+  }, [google.messages]);
+
+  const senderOf = (message) => {
+    const from = message.from || '';
+    const match = from.match(/<([^>]+)>/);
+    return (match ? match[1] : from).trim();
+  };
+
+  const handleEmailRule = async (message, action) => {
+    const match = senderOf(message);
+    if (!match) return;
+    try {
+      await apiPost('/api/email-rules', { match, action });
+      await fetchGoogle();
+    } catch (err) {
+      console.error('Failed to save the email rule:', err);
+      setGoogleError('Failed to save the email rule.');
+    }
+  };
+
+  const renderEmail = (message) => (
+    <li key={message.id}>
+      <a
+        className="portal-item-title portal-item-link"
+        href={`https://mail.google.com/mail/u/?authuser=${encodeURIComponent(user?.email || '')}#inbox/${message.id}`}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {message.subject}
+      </a>
+      <span className="portal-item-meta">
+        {message.from} · {message.date}
+        <span className="email-actions">
+          <button
+            type="button"
+            className="email-action"
+            aria-label={`Mark ${senderOf(message)} important`}
+            title="Always important"
+            onClick={() => handleEmailRule(message, 'important')}
+          >
+            <FaStar />
+          </button>
+          <button
+            type="button"
+            className="email-action"
+            aria-label={`Ignore ${senderOf(message)}`}
+            title="Ignore this sender"
+            onClick={() => handleEmailRule(message, 'ignore')}
+          >
+            <FaBan />
+          </button>
+        </span>
+      </span>
+    </li>
+  );
+
+  const EMAIL_GROUPS = [
+    { key: 'needsYou', label: 'Needs you', limit: 5 },
+    { key: 'updates', label: 'Updates', limit: 3 },
+    { key: 'reading', label: 'Reading', limit: 2 },
+    { key: 'noise', label: 'Noise', limit: 0 }
+  ];
+
   const openTasks = todos.filter((todo) => !todo.completed).length;
   const name = user?.email ? user.email.split('@')[0] : '';
 
@@ -195,21 +267,23 @@ function Portal({ user, onOpenChat }) {
             google.messages.length === 0 ? (
               <p className="empty-state">No unread messages.</p>
             ) : (
-              <ul className="portal-list">
-                {google.messages.map((message) => (
-                  <li key={message.id}>
-                    <a
-                      className="portal-item-title portal-item-link"
-                      href={`https://mail.google.com/mail/u/?authuser=${encodeURIComponent(user?.email || '')}#inbox/${message.id}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {message.subject}
-                    </a>
-                    <span className="portal-item-meta">{message.from} · {message.date}</span>
-                  </li>
+              <div className="email-groups">
+                {EMAIL_GROUPS.map(({ key, label, limit }) => (
+                  emailGroups[key].length > 0 && (
+                    <div className="email-group" key={key}>
+                      <h3>
+                        <span>{label}</span>
+                        <span className="portal-count">{emailGroups[key].length}</span>
+                      </h3>
+                      {limit > 0 && (
+                        <ul className="portal-list">
+                          {emailGroups[key].slice(0, limit).map(renderEmail)}
+                        </ul>
+                      )}
+                    </div>
+                  )
                 ))}
-              </ul>
+              </div>
             )
           ) : (
             <>

@@ -133,6 +133,47 @@ describe('Daily portal', () => {
     expect(link.getAttribute('href')).toContain('linkedin.com');
   });
 
+  it('shows email groups', async () => {
+    apiGet.mockImplementation((url) => {
+      if (url === '/api/google/status') return Promise.resolve({ connected: true });
+      if (url === '/api/google/gmail') {
+        return Promise.resolve([
+          { id: 'm1', subject: 'Hello there', from: 'Alex <alex@test.com>', date: 'Mon', group: 'needsYou' },
+          { id: 'm2', subject: 'Big sale', from: 'Shop <shop@test.com>', date: 'Mon', group: 'noise' }
+        ]);
+      }
+      if (url === '/api/google/calendar') return Promise.resolve([]);
+      return Promise.resolve([]);
+    });
+
+    renderPortal();
+
+    expect(await screen.findByText('Needs you')).toBeInTheDocument();
+    expect(screen.getByText('Noise')).toBeInTheDocument();
+  });
+
+  it('saves a sender rule', async () => {
+    apiGet.mockImplementation((url) => {
+      if (url === '/api/google/status') return Promise.resolve({ connected: true });
+      if (url === '/api/google/gmail') {
+        return Promise.resolve([
+          { id: 'm1', subject: 'Hello there', from: 'Alex <alex@test.com>', date: 'Mon', group: 'needsYou' }
+        ]);
+      }
+      if (url === '/api/google/calendar') return Promise.resolve([]);
+      return Promise.resolve([]);
+    });
+    apiPost.mockResolvedValue([]);
+
+    renderPortal();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Ignore alex@test.com' }));
+    await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/api/email-rules', {
+      match: 'alex@test.com',
+      action: 'ignore'
+    }));
+  });
+
   it('opens a gmail link', async () => {
     apiGet.mockImplementation((url) => {
       if (url === '/api/google/status') return Promise.resolve({ connected: true });

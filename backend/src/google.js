@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import { OAuth2Client } from 'google-auth-library';
 import { User } from './auth.js';
+import { classifyEmail, GROUP_ORDER } from './emailPriority.js';
 
 export const SCOPES = [
   'https://www.googleapis.com/auth/gmail.readonly',
@@ -185,14 +186,26 @@ export async function requireAccessToken(req, res) {
   return accessToken;
 }
 
+const gmailCache = new Map();
+const GMAIL_CACHE_MS = 5 * 60 * 1000;
+
 export async function getGmailMessages(req, res) {
   try {
+    const cacheKey = String(req.user.id);
+    const cached = gmailCache.get(cacheKey);
+    if (cached && Date.now() - cached.at < GMAIL_CACHE_MS) {
+      return res.json(cached.messages);
+    }
+
     const accessToken = await requireAccessToken(req, res);
     if (!accessToken) return;
 
+    const ruleUser = await User.findById(req.user.id);
+    const rules = ruleUser?.emailRules || [];
+
     const query = encodeURIComponent('is:unread in:inbox');
     const listResponse = await fetch(
-      `https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=5&q=${query}`,
+      `https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=20&q=${query}`,
       { headers: { Authorization: `Bearer ${accessToken}` } }
     );
     if (!listResponse.ok) {
@@ -200,28 +213,37 @@ export async function getGmailMessages(req, res) {
     }
     const list = await listResponse.json();
 
-    const messages = await Promise.all((list.messages || []).slice(0, 5).map(async ({ id }) => {
+    const messages = await Promise.all((list.messages || []).slice(0, 20).map(async ({ id }) => {
       const response = await fetch(
         `https://gmail.googleapis.com/gmail/v1/users/me/messages/${id}?format=metadata&` +
-        'metadataHeaders=Subject&metadataHeaders=From&metadataHeaders=Date',
+        'metadataHeaders=Subject&metadataHeaders=From&metadataHeaders=Date&' +
+        'metadataHeaders=List-Unsubscribe&metadataHeaders=Precedence',
         { headers: { Authorization: `Bearer ${accessToken}` } }
       );
       if (!response.ok) {
-        return { id, subject: '(unavailable)', from: '', date: '' };
+        return { id, subject: '(unavailable)', from: '', date: '', group: 'updates', score: 0 };
       }
       const detail = await response.json();
       const headers = {};
       for (const header of detail.payload?.headers || []) {
         headers[header.name.toLowerCase()] = header.value;
       }
+      const { group, score } = classifyEmail(
+        { labelIds: detail.labelIds || [], headers },
+        rules
+      );
       return {
         id,
         subject: headers.subject || '(no subject)',
         from: headers.from || '',
-        date: headers.date || ''
+        date: headers.date || '',
+        group,
+        score
       };
     }));
 
+    messages.sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group));
+    gmailCache.set(cacheKey, { at: Date.now(), messages });
     res.json(messages);
   } catch (error) {
     console.error('Gmail fetch failed:', error);
