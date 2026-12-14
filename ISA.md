@@ -6,7 +6,7 @@ phase: scoping
 progress: 103/113
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T11:54:00+11:00
+updated: 2026-12-14T11:55:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -439,6 +439,7 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 11:51: Shipped on the principal's "ship": the frontend image was rebuilt and its container restarted. Live check with Steve's session at 1440px and 390px: four email cards (Needs you, Updates, Reading, Noise) plus LinkedIn, News, To-dos, Notes and Calendar; no console errors beyond the expected Keep 409; captures `portal-split-desktop.png` and `portal-split-phone.png`.
 - 2026-12-14 11:53: F10 extended with ISC-113 on the principal's answer that greyhound and other daily reports should be Reading (Errata ERR-20261214-005307-50cc): self-sent mail with a daily/digest/report/picks/tips subject is classified as Reading, while external report senders and self-sent security alerts are unaffected.
 - 2026-12-14 11:54: Built and verified: the classifier takes the signed-in user's email and sends self-sent daily/digest/report/picks/tips mail to Reading; the tests cover the greyhound case, an external DMARC report and a self-sent security alert. Classifier 7/7; backend 200/203 with only the known pre-existing failures. Not deployed yet.
+- 2026-12-14 11:55: Shipped on the principal's "ship": the backend image was rebuilt and its container restarted. Live check as Steve: 20 messages — Needs you 3, Updates 8, Reading 3, Noise 6; all three greyhound digests are now in Reading and none remain in Needs you.
 
 ## Verification
 
