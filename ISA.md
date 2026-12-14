@@ -6,7 +6,7 @@ phase: scoping
 progress: 120/130
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T15:11:00+11:00
+updated: 2026-12-14T15:06:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -495,6 +495,7 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 14:56: Shipped on the principal's "ship": both images were rebuilt and both containers restarted. Live check: public HTTPS 200 serving bundle `index-CObympuT.js`; as Steve, `/api/news` returned 200 with 12 stories for each of the five topics and direct article links (ABC News, Politico, TechCrunch, BleepingComputer, The Optimist Daily). UI at 1440px and 390px: the News card showed five linked stories with a Live badge, the modal showed all five topic groups, Show more grew 15 to 40 stories, and there were no page errors; captures `news-desktop.png`, `news-phone-card.png`, `news-modal-desktop.png` and `news-modal-phone.png`.
 - 2026-12-14 15:00: F13 added with ISC-125..ISC-130 on the principal's request (Errata ERR-20261214-035825-0e85): accounts carry a time zone defaulting to Australia/Sydney, Settings offers the choice, the portal greeting follows it, invalid zones are rejected and both compose services set TZ=Australia/Sydney. The chat prompt already used Australia/Sydney; the portal previously used the browser clock and Settings had no such control.
 - 2026-12-14 15:11: Time zone setting built and verified: `User.timezone` defaults to `Australia/Sydney`; register/login/Google/`me` return it; `PUT /api/auth/timezone` validates IANA zones and persists; Settings has a Time Zone selector; the portal greeting uses the saved zone; both compose services carry `TZ=Australia/Sydney`. Backend 209/212 and frontend 65/71, with only the known pre-existing failures. Not deployed yet.
+- 2026-12-14 15:05: Shipped on the principal's "ship": both images were rebuilt and both containers restarted. Live check: public HTTPS 200 serving bundle `index-DQ35pzKn.js`; `printenv TZ` returned `Australia/Sydney` in both containers; as Steve, `/api/auth/me` returned `Australia/Sydney`, a save to `Australia/Perth` returned 200 and was reflected by `me`, `Mars/Olympus` returned 400, and Sydney was restored. UI at 1440px and 390px: the portal greeted "Good afternoon, steve" and Settings showed Time Zone `Australia/Sydney`, with no page errors; captures `timezone-settings-desktop.png`, `timezone-settings-phone.png`, `timezone-portal-desktop.png` and `timezone-portal-phone.png`.
 
 ## Verification
 
@@ -573,7 +574,8 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - ISC-121..ISC-124: `Portal.test.jsx` 2026-12-14 — 23/23 pass; the production build emits `dist/index.html`. Live at 1440px and 390px: 5 card links, 5 modal groups, Show more 15 to 40, no page errors (`news-desktop.png`, `news-phone-card.png`, `news-modal-desktop.png`, `news-modal-phone.png`).
 - ISC-125..ISC-127, ISC-129: `auth.test.js` 2026-12-14 — 27/27 pass (Sydney default, saved zone returned, persisted, invalid zone 400).
 - ISC-126, ISC-128: `Settings.test.jsx` 11/11 and `Portal.test.jsx` 24/24 2026-12-14 — the saved zone is shown and saved; the greeting is morning in Sydney and afternoon in New York at the same instant.
-- ISC-130: `grep -c 'TZ=Australia/Sydney' docker-compose.yml` 2026-12-14 — 2.
+- ISC-130: `grep -c 'TZ=Australia/Sydney' docker-compose.yml` 2026-12-14 — 2. Live: `printenv TZ` in both containers returned `Australia/Sydney`.
+- ISC-125..ISC-130 live 2026-12-14: `/api/auth/me` returned Sydney; saving Perth persisted and was restored; an invalid zone returned 400; the portal greeted "Good afternoon" and Settings showed Sydney at 1440px and 390px with no page errors.
 
 ## Status
 
