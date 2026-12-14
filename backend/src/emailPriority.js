@@ -2,6 +2,7 @@ const SECURITY_PATTERN = /verification|security alert|sign-?in|password|one[- ]t
 const MONEY_PATTERN = /invoice|receipt|payment|statement|overdue|refund|tax|billing/i;
 const UPDATE_PATTERN = /shipping|delivery|order|invitation|invite|appointment|booking|reservation|account/i;
 const NEWSLETTER_PATTERN = /newsletter|digest|weekly|daily|roundup|substack/i;
+const SELF_DIGEST_PATTERN = /daily|digest|report|picks|races|tips|summary|briefing/i;
 
 export const GROUP_ORDER = ['needsYou', 'updates', 'reading', 'noise'];
 
@@ -11,7 +12,7 @@ function senderMatches(ruleMatch, from) {
   return !!match && value.includes(match);
 }
 
-export function classifyEmail(message, rules = []) {
+export function classifyEmail(message, rules = [], options = {}) {
   const labels = message.labelIds || [];
   const headers = message.headers || {};
   const subject = headers.subject || '';
@@ -38,6 +39,12 @@ export function classifyEmail(message, rules = []) {
   let group;
   if (labels.includes('IMPORTANT') || labels.includes('STARRED') || SECURITY_PATTERN.test(subject)) {
     group = 'needsYou';
+  } else if (
+    options.userEmail &&
+    from.toLowerCase().includes(String(options.userEmail).toLowerCase()) &&
+    SELF_DIGEST_PATTERN.test(subject)
+  ) {
+    group = 'reading';
   } else if (
     labels.includes('CATEGORY_PROMOTIONS') ||
     labels.includes('CATEGORY_SOCIAL') ||

@@ -230,7 +230,8 @@ export async function getGmailMessages(req, res) {
       }
       const { group, score } = classifyEmail(
         { labelIds: detail.labelIds || [], headers },
-        rules
+        rules,
+        { userEmail: ruleUser?.email }
       );
       return {
         id,

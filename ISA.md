@@ -3,10 +3,10 @@ project: QAssistant
 name: QAssistant
 task: "Project ISA — QAssistant"
 phase: scoping
-progress: 102/112
+progress: 103/113
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T11:51:00+11:00
+updated: 2026-12-14T11:54:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -207,6 +207,7 @@ Reach: / → calendar card groups "Today", "This week", "This month" ; / → cal
 - [x] ISC-110: The messages card shows the priority groups.
 - [x] ISC-111: A sender rule overrides the classifier in both directions.
 - [x] ISC-112: Each email priority group renders as its own card.
+- [x] ISC-113: Self-sent daily reports land in Reading.
 
 ### F10 · GoogleData
 Why: The daily portal should show Steve's own Gmail and Google Calendar, not sample cards.
@@ -353,6 +354,7 @@ Reach: / → settings "Connected Services" ; / → settings button "Reconnect" ;
 | ISC-110 | bash | card shows the priority groups | group headings visible | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "email groups"` | literal |  |  |
 | ISC-111 | bash | a sender rule overrides the classifier | rule wins | `cd backend && npx vitest run src/__tests__/emailPriority.test.js -t "sender rule"` | literal |  |  |
 | ISC-112 | bash | each group is its own card | four headings | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "separate cards"` | literal |  |  |
+| ISC-113 | bash | self-sent daily reports are Reading | group is reading | `cd backend && npx vitest run src/__tests__/emailPriority.test.js -t "self-sent"` | literal |  |  |
 
 ## Harness
 
@@ -435,6 +437,8 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 11:48: F10 extended with ISC-112 on the principal's request (Errata ERR-20261214-004848-1187): the four email groups become separate portal cards, and the Notes card drops to half width to pair with To-dos.
 - 2026-12-14 11:50: Built and verified: Needs you, Updates, Reading and Noise each render as their own card with a count and item limit; Notes now sits half width beside To-dos. Frontend 55/61, with only the known pre-existing failures. Not deployed yet.
 - 2026-12-14 11:51: Shipped on the principal's "ship": the frontend image was rebuilt and its container restarted. Live check with Steve's session at 1440px and 390px: four email cards (Needs you, Updates, Reading, Noise) plus LinkedIn, News, To-dos, Notes and Calendar; no console errors beyond the expected Keep 409; captures `portal-split-desktop.png` and `portal-split-phone.png`.
+- 2026-12-14 11:53: F10 extended with ISC-113 on the principal's answer that greyhound and other daily reports should be Reading (Errata ERR-20261214-005307-50cc): self-sent mail with a daily/digest/report/picks/tips subject is classified as Reading, while external report senders and self-sent security alerts are unaffected.
+- 2026-12-14 11:54: Built and verified: the classifier takes the signed-in user's email and sends self-sent daily/digest/report/picks/tips mail to Reading; the tests cover the greyhound case, an external DMARC report and a self-sent security alert. Classifier 7/7; backend 200/203 with only the known pre-existing failures. Not deployed yet.
 
 ## Verification
 
@@ -504,6 +508,7 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - ISC-110: `Portal.test.jsx -t "email groups"` 2026-12-14 — pass (16/16 portal suite).
 - ISC-111: `emailPriority.test.js -t "sender rule"` 2026-12-14 — pass.
 - ISC-112: `Portal.test.jsx -t "separate cards"` 2026-12-14 — pass (17/17 portal suite).
+- ISC-113: `emailPriority.test.js -t "self-sent"` 2026-12-14 — pass (7/7 classifier suite).
 
 ## Status
 
