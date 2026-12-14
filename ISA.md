@@ -202,8 +202,8 @@ Reach: / → calendar card groups "Today", "This week", "This month" ; / → cal
 - [x] ISC-104: A job-alert item links to its job posting.
 - [x] ISC-105: The extractor ignores bare hub links.
 - [x] ISC-107: The Gmail endpoint assigns each message a priority group.
-- [x] ISC-108: Important, starred and security messages land in Needs you.
-- [x] ISC-109: Promotions, social and forum messages land in Noise.
+- [x] ISC-108: Important, starred or security messages land in Needs you.
+- [x] ISC-109: Promotions, social or forum messages land in Noise.
 - [x] ISC-110: The messages card shows the priority groups.
 - [x] ISC-111: A sender rule overrides the classifier in both directions.
 
