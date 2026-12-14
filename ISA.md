@@ -3,10 +3,10 @@ project: QAssistant
 name: QAssistant
 task: "Project ISA — QAssistant"
 phase: scoping
-progress: 114/124
+progress: 120/130
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T13:20:00+11:00
+updated: 2026-12-14T15:11:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -34,7 +34,7 @@ QAssistant is a self-hosted, full-stack AI chat application for a small set of k
 
 At its best the app behaves like a working assistant, not a chat window. A question streams back token by token over SSE; before answering, the backend assembles one system prompt from the folder's stored prompt, the user's long-term Honcho memory and temporal context, attaches the available built-in and MCP tools, and runs the model/tool loop for up to five iterations. Each conversation stores its own system-prompt snapshot and hash at creation, keeps its full message history, and gets an auto-generated title. Users organise conversations into folders with per-folder system prompts, pick from their configured AI providers and models, and can switch themes and sidebar position. Text-to-speech reads assistant messages aloud through the user's ElevenLabs provider.
 
-The app also exposes its own MCP server for external clients and connects out to user-configured MCP servers. Above the conversation view sits a daily portal: the first screen after sign-in gathers important messages and email, LinkedIn activity, news worth reading and the user's own to-do list into one page, with the chat assistant one click away. Messages and email, LinkedIn and news are live integrations from Steve's own data; Google Keep shows a setup state until its service-account key is added, and the to-do list is real, stored per user and survives reloads. It refuses to be a public consumer product: there is no billing, no mobile app, no sharing, no organisation tenancy and no role system beyond the administrator who can see and remove registered accounts. The one-sentence test of done: an invited person signs in, sees what needs them on the portal, asks a question, gets a streamed answer that remembers the thread and uses a tool when useful, and the administrator can remove that person's account and know their data went with it.
+The app also exposes its own MCP server for external clients and connects out to user-configured MCP servers. Above the conversation view sits a daily portal: the first screen after sign-in gathers important messages and email, LinkedIn activity, news worth reading and the user's own to-do list into one page, with the chat assistant one click away. Messages and email, LinkedIn and news are live integrations from Steve's own data; Google Keep shows a setup state until its service-account key is added, and the to-do list is real, stored per user and survives reloads. The portal greets the user in their own time zone, which defaults to Australia/Sydney and can be changed in Settings. It refuses to be a public consumer product: there is no billing, no mobile app, no sharing, no organisation tenancy and no role system beyond the administrator who can see and remove registered accounts. The one-sentence test of done: an invited person signs in, sees what needs them on the portal, asks a question, gets a streamed answer that remembers the thread and uses a tool when useful, and the administrator can remove that person's account and know their data went with it.
 
 ## Problem
 
@@ -254,6 +254,17 @@ Reach: / → portal card "News" ; / → news headline link
 - [x] ISC-123: The news modal groups stories by topic.
 - [x] ISC-124: The news modal reveals more stories with Show more.
 
+### F13 · TimeZone
+Why: Every date the portal shows should follow Steve's own clock, which defaults to Australia/Sydney.
+Reach: / → settings "Time Zone" ; / → portal heading greeting
+
+- [x] ISC-125: A new account defaults to the Australia/Sydney time zone.
+- [x] ISC-126: Settings offers a time zone choice showing the saved zone.
+- [x] ISC-127: Saving a time zone persists it on the account.
+- [x] ISC-128: The portal greeting follows the account's time zone.
+- [x] ISC-129: An invalid time zone is rejected.
+- [x] ISC-130: Both compose services run with TZ=Australia/Sydney.
+
 ## Test Strategy
 
 | isc | type | check | threshold | tool | anchors_to | severity | tier |
@@ -382,6 +393,12 @@ Reach: / → portal card "News" ; / → news headline link
 | ISC-122 | bash | headline opens the article | new-tab link | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "news link"` | literal |  |  |
 | ISC-123 | bash | modal groups by topic | five group headings | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "news groups"` | literal |  |  |
 | ISC-124 | bash | modal shows more | extra stories revealed | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "news show more"` | literal |  |  |
+| ISC-125 | bash | new account defaults to Sydney | timezone is Sydney | `cd backend && npx vitest run src/__tests__/auth.test.js -t "defaults to Sydney"` | literal |  |  |
+| ISC-126 | bash | settings shows the saved zone | Sydney selected | `cd frontend && npx vitest run src/__tests__/Settings.test.jsx -t "time zone"` | literal |  |  |
+| ISC-127 | bash | saving persists the zone | stored timezone | `cd backend && npx vitest run src/__tests__/auth.test.js -t "saves the time zone"` | literal |  |  |
+| ISC-128 | bash | greeting follows the zone | morning vs afternoon | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "greeting"` | literal |  |  |
+| ISC-129 | bash | invalid zone rejected | status 400 | `cd backend && npx vitest run src/__tests__/auth.test.js -t "invalid time zone"` | literal |  |  |
+| ISC-130 | bash | compose sets TZ Sydney | two services | `cd /home/steve/QAssistant && test "$(grep -c 'TZ=Australia/Sydney' docker-compose.yml)" = "2"` | literal |  |  |
 
 ## Harness
 
@@ -476,6 +493,8 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 13:18: F12 added with ISC-118..ISC-124 on the principal's request (Errata ERR-20261214-021454-9e6c): the News card draws live public RSS stories for Australian news, US politics, AI, cyber and uplifting news, each linked to its article, with a topic-grouped modal and Show more. ISC-54 narrowed to the still-placeholder sections because News is no longer a sample.
 - 2026-12-14 13:21: News built and verified: `/api/news` merges eleven public RSS feeds across the five topics with a ten-minute cache, a failed feed is isolated per topic, and the card shows one current story per topic with the grouped modal and Show more. Backend 205/208 and frontend 62/68, with only the known pre-existing failures. Not deployed yet.
 - 2026-12-14 14:56: Shipped on the principal's "ship": both images were rebuilt and both containers restarted. Live check: public HTTPS 200 serving bundle `index-CObympuT.js`; as Steve, `/api/news` returned 200 with 12 stories for each of the five topics and direct article links (ABC News, Politico, TechCrunch, BleepingComputer, The Optimist Daily). UI at 1440px and 390px: the News card showed five linked stories with a Live badge, the modal showed all five topic groups, Show more grew 15 to 40 stories, and there were no page errors; captures `news-desktop.png`, `news-phone-card.png`, `news-modal-desktop.png` and `news-modal-phone.png`.
+- 2026-12-14 15:00: F13 added with ISC-125..ISC-130 on the principal's request (Errata ERR-20261214-035825-0e85): accounts carry a time zone defaulting to Australia/Sydney, Settings offers the choice, the portal greeting follows it, invalid zones are rejected and both compose services set TZ=Australia/Sydney. The chat prompt already used Australia/Sydney; the portal previously used the browser clock and Settings had no such control.
+- 2026-12-14 15:11: Time zone setting built and verified: `User.timezone` defaults to `Australia/Sydney`; register/login/Google/`me` return it; `PUT /api/auth/timezone` validates IANA zones and persists; Settings has a Time Zone selector; the portal greeting uses the saved zone; both compose services carry `TZ=Australia/Sydney`. Backend 209/212 and frontend 65/71, with only the known pre-existing failures. Not deployed yet.
 
 ## Verification
 
@@ -552,6 +571,9 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - ISC-117: `google.test.js -t "recent emails"` 2026-12-14 — pass (13/13 Google suite).
 - ISC-118..ISC-120: `news.test.js` 2026-12-14 — 3/3 pass; a direct live run returned 12 stories for each of the five topics with direct article URLs.
 - ISC-121..ISC-124: `Portal.test.jsx` 2026-12-14 — 23/23 pass; the production build emits `dist/index.html`. Live at 1440px and 390px: 5 card links, 5 modal groups, Show more 15 to 40, no page errors (`news-desktop.png`, `news-phone-card.png`, `news-modal-desktop.png`, `news-modal-phone.png`).
+- ISC-125..ISC-127, ISC-129: `auth.test.js` 2026-12-14 — 27/27 pass (Sydney default, saved zone returned, persisted, invalid zone 400).
+- ISC-126, ISC-128: `Settings.test.jsx` 11/11 and `Portal.test.jsx` 24/24 2026-12-14 — the saved zone is shown and saved; the greeting is morning in Sydney and afternoon in New York at the same instant.
+- ISC-130: `grep -c 'TZ=Australia/Sydney' docker-compose.yml` 2026-12-14 — 2.
 
 ## Status
 

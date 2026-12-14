@@ -27,6 +27,22 @@ const sampleLinkedIn = [
   { title: '1 new message', meta: 'Recruiter · Yesterday' }
 ];
 
+export function greetingFor(timezone = 'Australia/Sydney', now = new Date()) {
+  let hour;
+  try {
+    hour = Number(new Intl.DateTimeFormat('en-AU', {
+      hour: 'numeric',
+      hourCycle: 'h23',
+      timeZone: timezone
+    }).format(now));
+  } catch {
+    hour = now.getHours();
+  }
+  if (hour < 12) return 'Good morning';
+  if (hour < 18) return 'Good afternoon';
+  return 'Good evening';
+}
+
 function timeAgo(value) {
   if (!value) return '';
   const time = Date.parse(value);
@@ -394,7 +410,7 @@ function Portal({ user, onOpenChat }) {
     <div className="portal-container">
       <div className="portal-header">
         <div>
-          <h1>Good morning{name ? `, ${name}` : ''}</h1>
+          <h1>{greetingFor(user?.timezone)}{name ? `, ${name}` : ''}</h1>
           <p className="portal-subtitle">What needs you today</p>
         </div>
         <button className="btn-primary portal-chat-btn" onClick={onOpenChat}>

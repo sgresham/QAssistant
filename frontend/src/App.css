@@ -996,6 +996,22 @@ body {
   color: #333;
 }
 
+.settings-select {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #d5d9e2;
+  border-radius: 6px;
+  background-color: #fff;
+  color: #333;
+  font-size: 0.9rem;
+  min-width: 240px;
+}
+
+.settings-hint {
+  margin: 0.5rem 0 0;
+  font-size: 0.8rem;
+  color: #777;
+}
+
 .settings-divider {
   border: none;
   border-top: 1px solid #ddd;

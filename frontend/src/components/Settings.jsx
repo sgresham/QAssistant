@@ -1,7 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import { apiGet, apiPost, apiPut, apiDelete } from '../api';
 
-function Settings({ theme, setTheme, sidebarPosition, setSidebarPosition, aiProviders, onAiProvidersChange, ttsProviders, onTtsProvidersChange, user }) {
+const TIMEZONES = [
+  'Australia/Sydney',
+  'Australia/Melbourne',
+  'Australia/Brisbane',
+  'Australia/Adelaide',
+  'Australia/Perth',
+  'Australia/Hobart',
+  'Australia/Darwin',
+  'Pacific/Auckland',
+  'UTC',
+  'Europe/London',
+  'America/New_York',
+  'America/Los_Angeles'
+];
+
+function Settings({ theme, setTheme, sidebarPosition, setSidebarPosition, aiProviders, onAiProvidersChange, ttsProviders, onTtsProvidersChange, user, onUserChange }) {
   const [mcpServers, setMcpServers] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingServer, setEditingServer] = useState(null);
@@ -44,7 +59,28 @@ function Settings({ theme, setTheme, sidebarPosition, setSidebarPosition, aiProv
   const [users, setUsers] = useState([]);
   const [usersLoading, setUsersLoading] = useState(false);
   const [usersError, setUsersError] = useState('');
+  const [timezone, setTimezone] = useState(user?.timezone || 'Australia/Sydney');
+  const [timezoneError, setTimezoneError] = useState('');
   const isAdmin = !!user?.isAdmin;
+
+  useEffect(() => {
+    setTimezone(user?.timezone || 'Australia/Sydney');
+  }, [user?.timezone]);
+
+  const handleTimezoneChange = async (event) => {
+    const next = event.target.value;
+    const previous = timezone;
+    setTimezone(next);
+    try {
+      const data = await apiPut('/api/auth/timezone', { timezone: next });
+      setTimezoneError('');
+      if (onUserChange) onUserChange({ ...user, timezone: data.timezone });
+    } catch (err) {
+      console.error('Failed to save the time zone:', err);
+      setTimezone(previous);
+      setTimezoneError('Failed to save the time zone.');
+    }
+  };
 
   useEffect(() => {
     fetchMcpServers();
@@ -419,6 +455,22 @@ function Settings({ theme, setTheme, sidebarPosition, setSidebarPosition, aiProv
             </button>
           ))}
         </div>
+      </div>
+
+      <div className="settings-group">
+        <h3>Time Zone</h3>
+        {timezoneError && <div className="error-message">{timezoneError}</div>}
+        <select
+          className="settings-select"
+          aria-label="Time zone"
+          value={timezone}
+          onChange={handleTimezoneChange}
+        >
+          {TIMEZONES.map((zone) => (
+            <option key={zone} value={zone}>{zone.replace(/_/g, ' ')}</option>
+          ))}
+        </select>
+        <p className="settings-hint">Used for the portal greeting and dates. Defaults to Australia/Sydney.</p>
       </div>
 
       <div className="settings-group">

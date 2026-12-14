@@ -406,3 +406,65 @@ describe('initializeDefaultAdmin', () => {
     expect(admins).toHaveLength(1);
   });
 });
+
+describe('time zone', () => {
+  let register;
+  let me;
+  let updateTimezone;
+
+  beforeEach(async () => {
+    const authModule = await import('../auth.js');
+    register = authModule.register;
+    me = authModule.me;
+    updateTimezone = authModule.updateTimezone;
+  });
+
+  it('defaults to Sydney on registration', async () => {
+    const jsonCalls = [];
+    const res = {
+      status: vi.fn().mockReturnThis(),
+      json: function (data) { jsonCalls.push(data); }
+    };
+    await register({ body: { email: 'tzdefault@test.com', password: 'strongpass' } }, res);
+    expect(jsonCalls[0].user.timezone).toBe('Australia/Sydney');
+  });
+
+  it('returns the saved time zone from me', async () => {
+    const User = getUserModel();
+    const user = await User.create({ email: 'tzme@test.com', password: 'hash', timezone: 'Australia/Perth' });
+    const jsonCalls = [];
+    const res = { json: function (data) { jsonCalls.push(data); } };
+    await me({ user: { id: user._id.toString() }, dbUser: user }, res);
+    expect(jsonCalls[0].timezone).toBe('Australia/Perth');
+  });
+
+  it('saves the time zone', async () => {
+    const User = getUserModel();
+    const user = await User.create({ email: 'tzsave@test.com', password: 'hash' });
+    const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
+    await updateTimezone({
+      user: { id: user._id.toString() },
+      dbUser: user,
+      body: { timezone: 'Australia/Melbourne' }
+    }, res);
+    expect(res.json).toHaveBeenCalledWith({ timezone: 'Australia/Melbourne' });
+    const updated = await User.findById(user._id);
+    expect(updated.timezone).toBe('Australia/Melbourne');
+  });
+
+  it('rejects an invalid time zone', async () => {
+    const User = getUserModel();
+    const user = await User.create({ email: 'tzbad@test.com', password: 'hash' });
+    let statusCode;
+    const res = {
+      status: function (code) { statusCode = code; return this; },
+      json: vi.fn()
+    };
+    await updateTimezone({
+      user: { id: user._id.toString() },
+      dbUser: user,
+      body: { timezone: 'Mars/Olympus' }
+    }, res);
+    expect(statusCode).toBe(400);
+  });
+});

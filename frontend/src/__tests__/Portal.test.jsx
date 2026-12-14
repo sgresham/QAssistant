@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
-import Portal from '../components/Portal';
+import Portal, { greetingFor } from '../components/Portal';
 import { apiGet, apiPost, apiPut, apiDelete } from '../api';
 
 vi.mock('../api', () => ({
@@ -382,6 +382,12 @@ describe('Daily portal', () => {
     for (const label of ['Australian news', 'US politics', 'AI', 'Cyber', 'Uplifting']) {
       expect(within(dialog).getByRole('heading', { name: label })).toBeInTheDocument();
     }
+  });
+
+  it('greeting follows the account time zone', () => {
+    const at = new Date('2026-12-13T20:00:00Z');
+    expect(greetingFor('Australia/Sydney', at)).toBe('Good morning');
+    expect(greetingFor('America/New_York', at)).toBe('Good afternoon');
   });
 
   it('news show more reveals extra stories', async () => {

@@ -426,6 +426,10 @@ function App() {
           ttsProviders={ttsProviders}
           onTtsProvidersChange={fetchTtsProviders}
           user={user}
+          onUserChange={(next) => {
+            setUser(next);
+            localStorage.setItem('user', JSON.stringify(next));
+          }}
         />
       ) : activeView === 'portal' ? (
         <Portal user={user} onOpenChat={() => setActiveView('chat')} />

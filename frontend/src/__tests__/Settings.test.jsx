@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import Settings from '../components/Settings';
-import { apiGet, apiDelete } from '../api';
+import { apiGet, apiDelete, apiPut } from '../api';
 
 vi.mock('../api', () => ({
   apiGet: vi.fn(),
@@ -19,7 +19,7 @@ const memberRow = {
   createdAt: '2026-01-02T03:04:05.000Z',
 };
 
-function renderSettings(user) {
+function renderSettings(user, onUserChange = () => {}) {
   return render(
     <Settings
       theme="light"
@@ -31,6 +31,7 @@ function renderSettings(user) {
       ttsProviders={[]}
       onTtsProvidersChange={() => {}}
       user={user}
+      onUserChange={onUserChange}
     />
   );
 }
@@ -197,5 +198,32 @@ describe('Settings Users section', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
     await waitFor(() => expect(window.confirm).toHaveBeenCalled());
     expect(apiDelete).not.toHaveBeenCalled();
+  });
+});
+
+describe('Settings time zone', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    apiGet.mockResolvedValue([]);
+  });
+
+  it('shows the saved time zone', async () => {
+    renderSettings({ ...memberUser, timezone: 'Australia/Perth' });
+
+    expect(await screen.findByLabelText('Time zone')).toHaveValue('Australia/Perth');
+  });
+
+  it('saves the chosen time zone', async () => {
+    const onUserChange = vi.fn();
+    apiPut.mockResolvedValue({ timezone: 'Australia/Melbourne' });
+
+    renderSettings({ ...memberUser, timezone: 'Australia/Sydney' }, onUserChange);
+
+    fireEvent.change(await screen.findByLabelText('Time zone'), { target: { value: 'Australia/Melbourne' } });
+
+    await waitFor(() => expect(apiPut).toHaveBeenCalledWith('/api/auth/timezone', {
+      timezone: 'Australia/Melbourne'
+    }));
+    expect(onUserChange).toHaveBeenCalledWith({ ...memberUser, timezone: 'Australia/Melbourne' });
   });
 });
