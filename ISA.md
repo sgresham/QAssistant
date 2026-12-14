@@ -6,7 +6,7 @@ phase: scoping
 progress: 89/99
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T11:06:00+11:00
+updated: 2026-12-14T11:13:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -394,6 +394,7 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 10:55: Shipped on the principal's "ship": both images rebuilt and both containers restarted, with the credentials folder mounted read-only. Live check: public HTTPS 200 serving bundle `index-BqmM6fVS.js`; `GET /api/google/keep` returns 409 "Google Keep is not configured" until the service account key is added; anonymous returns 401.
 - 2026-12-14 11:05: F10 extended with ISC-98 and ISC-99 on the principal's request (Errata ERR-20261214-000539-ad6b): Gmail messages link to their thread in a new tab, and Google Calendar events link to their `htmlLink` in a new tab.
 - 2026-12-14 11:06: Built and verified: Gmail subjects link to `mail.google.com` with the signed-in account's `authuser` and the message id; Google Calendar events carry the API's `htmlLink` and open in a new tab; both links use `noopener noreferrer`. Backend 188/191 and frontend 50/56, with only the known pre-existing failures. Not deployed yet.
+- 2026-12-14 11:13: Shipped on the principal's "ship": both images rebuilt and both containers restarted. Live check: public HTTPS 200 serving bundle `index-CMkVP0Rp.js`; as Steve, `/api/google/calendar` returned 12 events and the first `link` is the API's `https://www.google.com/calendar/event?eid=…` URL for that event.
 
 ## Verification
 
