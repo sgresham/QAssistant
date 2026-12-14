@@ -6,7 +6,7 @@ phase: scoping
 progress: 107/117
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T12:10:00+11:00
+updated: 2026-12-14T12:12:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -453,6 +453,7 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 12:02: Shipped on the principal's "ship": the frontend image was rebuilt and its container restarted. Live check with Steve's session: the Needs you title opened a dialog with its 3 items; the Calendar title opened a dialog with TODAY, THIS WEEK and THIS MONTH and the Google events; Escape closed it; no page errors. Show more was absent because that group held fewer than 10 items.
 - 2026-12-14 12:08: F10 extended with ISC-116 and ISC-117 on the principal's approval (Errata ERR-20261214-010959-cd3e): the chat gains read-only `get_recent_emails`, `get_calendar_events`, `get_keep_notes` and `get_linkedin_updates` tools, executed with the signed-in user's context.
 - 2026-12-14 12:10: Chat data tools built and verified: the four tools are registered in TOOLS; execution receives `userId`/`userEmail` and reuses the Google, Keep and LinkedIn fetch functions. The HTTP handlers were refactored onto the same functions. Google 13/13, tools 10/10, Keep 2/2 and LinkedIn 4/4; backend 202/205 with only the known pre-existing failures. Not deployed yet.
+- 2026-12-14 12:12: Shipped on the principal's "ship": the backend image was rebuilt and its container restarted. Live chat check as Steve: asking "What was the last email I received? Use the get_recent_emails tool" produced a `tool_running` event and an answer naming the real latest email, "Greyhound picks 2026-12-14 (121 races)" from steve@gresham.id.au. The throwaway conversation was deleted.
 
 ## Verification
 
