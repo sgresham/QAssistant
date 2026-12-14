@@ -6,7 +6,7 @@ phase: scoping
 progress: 96/106
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T11:37:00+11:00
+updated: 2026-12-14T11:39:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -416,6 +416,7 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 11:29: Fixed and verified: bare hub URLs are dropped, the subject selects the target (jobs/view, messaging/thread, mynetwork, feed/update, pulse), and the tests cover both the job-alert and the bare-hub cases. LinkedIn 4/4; backend 192/195 with only the known pre-existing failures. Not deployed yet.
 - 2026-12-14 11:30: Shipped on the principal's "ship": the backend image was rebuilt and its container restarted. Live check as Steve: 5 items; message items resolve to `/comm/messaging/thread/<id>` and job items to `/comm/jobs/view/<id>`; no item resolves to a bare hub.
 - 2026-12-14 11:37: Security fix on the principal's "set strong password" (Errata ERR-20261214-003727-85dd): the live `admin` account's password was replaced with a discarded random value, so `admin`/`admin` now returns 401 and the account is effectively locked; `initializeDefaultAdmin` now creates the account only from `DEFAULT_ADMIN_PASSWORD`; README and AGENTS no longer publish a default password. ISC-106 added and verified: auth 23/23, full backend 193/196.
+- 2026-12-14 11:39: Shipped on the principal's "ship": the backend image was rebuilt and its container restarted. Live check: public HTTPS 200; `admin`/`admin` still returns 401; the startup log reports the default admin already exists, so no account was recreated and the locked password stands.
 
 ## Verification
 
