@@ -60,7 +60,7 @@ function Portal({ user, onOpenChat }) {
   const [todos, setTodos] = useState([]);
   const [newTodo, setNewTodo] = useState('');
   const [error, setError] = useState('');
-  const [google, setGoogle] = useState({ connected: false, messages: [], events: [] });
+  const [google, setGoogle] = useState({ connected: false, messages: [], events: [], linkedin: [] });
   const [googleError, setGoogleError] = useState('');
   const [keep, setKeep] = useState({ configured: false, notes: [], error: '' });
 
@@ -88,20 +88,21 @@ function Portal({ user, onOpenChat }) {
     try {
       const status = await apiGet('/api/google/status');
       if (!status.connected) {
-        setGoogle({ connected: false, messages: [], events: [] });
+        setGoogle({ connected: false, messages: [], events: [], linkedin: [] });
         setGoogleError('');
         return;
       }
       try {
-        const [messages, events] = await Promise.all([
+        const [messages, events, linkedin] = await Promise.all([
           apiGet('/api/google/gmail'),
-          apiGet('/api/google/calendar')
+          apiGet('/api/google/calendar'),
+          apiGet('/api/google/linkedin').catch(() => [])
         ]);
-        setGoogle({ connected: true, messages, events });
+        setGoogle({ connected: true, messages, events, linkedin });
         setGoogleError('');
       } catch (err) {
         console.error('Failed to load Google data:', err);
-        setGoogle({ connected: true, messages: [], events: [] });
+        setGoogle({ connected: true, messages: [], events: [], linkedin: [] });
         setGoogleError('Google is connected, but its data could not be loaded. Reconnect from Settings.');
       }
     } catch (err) {
@@ -226,7 +227,50 @@ function Portal({ user, onOpenChat }) {
             </>
           )}
         </section>
-        <PlaceholderSection id="linkedin" title="LinkedIn" items={sampleLinkedIn} />
+        <section className="portal-card">
+          <div className="portal-card-header">
+            <h2><FaLinkedin className="portal-section-icon" /> LinkedIn</h2>
+            {google.connected ? (
+              <span className="placeholder-badge live-badge">LinkedIn</span>
+            ) : (
+              <span className="placeholder-badge">Sample</span>
+            )}
+          </div>
+          {google.connected ? (
+            google.linkedin.length === 0 ? (
+              <p className="empty-state">No LinkedIn updates found.</p>
+            ) : (
+              <ul className="portal-list">
+                {google.linkedin.map((item) => (
+                  <li key={item.id}>
+                    {item.link ? (
+                      <a
+                        className="portal-item-title portal-item-link"
+                        href={item.link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {item.title}
+                      </a>
+                    ) : (
+                      <span className="portal-item-title">{item.title}</span>
+                    )}
+                    <span className="portal-item-meta">{item.summary || item.date}</span>
+                  </li>
+                ))}
+              </ul>
+            )
+          ) : (
+            <ul className="portal-list">
+              {sampleLinkedIn.map((item) => (
+                <li key={item.title}>
+                  <span className="portal-item-title">{item.title}</span>
+                  <span className="portal-item-meta">{item.meta}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
         <PlaceholderSection id="news" title="News" items={sampleNews} />
 
         <section className="portal-card portal-todos">

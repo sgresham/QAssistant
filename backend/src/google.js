@@ -171,7 +171,7 @@ export async function googleStatus(req, res) {
   }
 }
 
-async function requireAccessToken(req, res) {
+export async function requireAccessToken(req, res) {
   const user = await User.findById(req.user.id);
   if (!user) {
     res.status(404).json({ error: 'User not found' });

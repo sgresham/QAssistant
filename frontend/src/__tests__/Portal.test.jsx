@@ -89,6 +89,50 @@ describe('Daily portal', () => {
     expect(screen.getByText('Gmail')).toBeInTheDocument();
   });
 
+  it('shows linkedin items', async () => {
+    apiGet.mockImplementation((url) => {
+      if (url === '/api/google/status') return Promise.resolve({ connected: true });
+      if (url === '/api/google/gmail') return Promise.resolve([]);
+      if (url === '/api/google/calendar') return Promise.resolve([]);
+      if (url === '/api/google/linkedin') {
+        return Promise.resolve([{
+          id: 'li1',
+          title: 'New message from Alex',
+          summary: 'Alex sent you a message',
+          link: 'https://www.linkedin.com/messaging/thread/abc'
+        }]);
+      }
+      return Promise.resolve([]);
+    });
+
+    renderPortal();
+
+    expect(await screen.findByText('New message from Alex')).toBeInTheDocument();
+  });
+
+  it('opens a linkedin link', async () => {
+    apiGet.mockImplementation((url) => {
+      if (url === '/api/google/status') return Promise.resolve({ connected: true });
+      if (url === '/api/google/gmail') return Promise.resolve([]);
+      if (url === '/api/google/calendar') return Promise.resolve([]);
+      if (url === '/api/google/linkedin') {
+        return Promise.resolve([{
+          id: 'li1',
+          title: 'New message from Alex',
+          summary: 'Alex sent you a message',
+          link: 'https://www.linkedin.com/messaging/thread/abc'
+        }]);
+      }
+      return Promise.resolve([]);
+    });
+
+    renderPortal();
+
+    const link = await screen.findByRole('link', { name: 'New message from Alex' });
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link.getAttribute('href')).toContain('linkedin.com');
+  });
+
   it('opens a gmail link', async () => {
     apiGet.mockImplementation((url) => {
       if (url === '/api/google/status') return Promise.resolve({ connected: true });

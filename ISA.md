@@ -3,10 +3,10 @@ project: QAssistant
 name: QAssistant
 task: "Project ISA — QAssistant"
 phase: scoping
-progress: 89/99
+progress: 93/103
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T11:13:00+11:00
+updated: 2026-12-14T11:21:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -194,6 +194,10 @@ Reach: / → calendar card groups "Today", "This week", "This month" ; / → cal
 - [x] ISC-97: The Keep endpoint returns the signed-in user's non-trashed notes.
 - [x] ISC-98: A Gmail message opens its thread in a new tab.
 - [x] ISC-99: A Google Calendar event opens its Calendar page in a new tab.
+- [x] ISC-100: The LinkedIn card lists items from Gmail notifications.
+- [x] ISC-101: A LinkedIn item opens its LinkedIn link in a new tab.
+- [x] ISC-102: The LinkedIn endpoint returns notification items.
+- [x] ISC-103: The link extractor prefers content links over unsubscribe links.
 
 ### F10 · GoogleData
 Why: The daily portal should show Steve's own Gmail and Google Calendar, not sample cards.
@@ -327,6 +331,10 @@ Reach: / → settings "Connected Services" ; / → settings button "Reconnect" ;
 | ISC-97 | bash | Keep endpoint returns non-trashed notes | mapped notes | `cd backend && npx vitest run src/__tests__/keep.test.js -t "non-trashed notes"` | literal |  |  |
 | ISC-98 | bash | Gmail message opens its thread | link has mail.google.com and the id | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "gmail link"` | literal |  |  |
 | ISC-99 | bash | Google event opens its Calendar page | link has calendar.google.com | `cd frontend && npx vitest run src/__tests__/CalendarCard.test.jsx -t "google link"` | literal |  |  |
+| ISC-100 | bash | LinkedIn card lists notification items | titles visible | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "linkedin items"` | literal |  |  |
+| ISC-101 | bash | LinkedIn item opens its link | link to linkedin.com | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "linkedin link"` | literal |  |  |
+| ISC-102 | bash | LinkedIn endpoint returns items | mapped items | `cd backend && npx vitest run src/__tests__/linkedin.test.js -t "returns linkedin items"` | literal |  |  |
+| ISC-103 | bash | extractor prefers content links | feed link chosen | `cd backend && npx vitest run src/__tests__/linkedin.test.js -t "content link"` | literal |  |  |
 
 ## Harness
 
@@ -395,6 +403,8 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 11:05: F10 extended with ISC-98 and ISC-99 on the principal's request (Errata ERR-20261214-000539-ad6b): Gmail messages link to their thread in a new tab, and Google Calendar events link to their `htmlLink` in a new tab.
 - 2026-12-14 11:06: Built and verified: Gmail subjects link to `mail.google.com` with the signed-in account's `authuser` and the message id; Google Calendar events carry the API's `htmlLink` and open in a new tab; both links use `noopener noreferrer`. Backend 188/191 and frontend 50/56, with only the known pre-existing failures. Not deployed yet.
 - 2026-12-14 11:13: Shipped on the principal's "ship": both images rebuilt and both containers restarted. Live check: public HTTPS 200 serving bundle `index-CMkVP0Rp.js`; as Steve, `/api/google/calendar` returned 12 events and the first `link` is the API's `https://www.google.com/calendar/event?eid=…` URL for that event.
+- 2026-12-14 11:20: F10 extended with ISC-100..ISC-103 on the principal's request (Errata ERR-20261214-002022-b06e): the LinkedIn card is populated from LinkedIn notification emails in Gmail, with each item linked to the content URL extracted from the email HTML. No LinkedIn login or scraping is used.
+- 2026-12-14 11:21: Built and verified: the backend searches Gmail for LinkedIn notifications, extracts the content link from the email HTML while excluding unsubscribe, settings and privacy links, and returns up to five items; the portal card lists the title, summary and a new-tab LinkedIn link. Backend 190/193 and frontend 52/58, with only the known pre-existing failures. Not deployed yet.
 
 ## Verification
 
@@ -456,6 +466,8 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - ISC-97: `keep.test.js -t "non-trashed notes"` 2026-12-14 — 2/2 pass.
 - ISC-98: `Portal.test.jsx -t "gmail link"` 2026-12-14 — pass (12/12 portal suite).
 - ISC-99: `CalendarCard.test.jsx -t "google link"` 2026-12-14 — pass (11/11 calendar suite).
+- ISC-100..ISC-101: `Portal.test.jsx` 2026-12-14 — 14/14 pass (LinkedIn items and links).
+- ISC-102..ISC-103: `linkedin.test.js` 2026-12-14 — 2/2 pass (endpoint and content-link extraction).
 
 ## Status
 
