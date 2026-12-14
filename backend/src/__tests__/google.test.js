@@ -129,7 +129,8 @@ describe('Google data connection', () => {
           id: 'g1',
           summary: 'Standup',
           start: { dateTime: '2026-12-14T09:00:00+11:00' },
-          end: { dateTime: '2026-12-14T09:15:00+11:00' }
+          end: { dateTime: '2026-12-14T09:15:00+11:00' },
+          htmlLink: 'https://calendar.google.com/calendar/event?eid=abc'
         }]
       })
     })));
@@ -139,6 +140,7 @@ describe('Google data connection', () => {
     expect(res.statusCode).toBe(200);
     expect(res.body[0].title).toBe('Standup');
     expect(res.body[0].allDay).toBe(false);
+    expect(res.body[0].link).toBe('https://calendar.google.com/calendar/event?eid=abc');
   });
 
   it('refuses when the account is not connected', async () => {

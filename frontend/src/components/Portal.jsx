@@ -197,7 +197,14 @@ function Portal({ user, onOpenChat }) {
               <ul className="portal-list">
                 {google.messages.map((message) => (
                   <li key={message.id}>
-                    <span className="portal-item-title">{message.subject}</span>
+                    <a
+                      className="portal-item-title portal-item-link"
+                      href={`https://mail.google.com/mail/u/?authuser=${encodeURIComponent(user?.email || '')}#inbox/${message.id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {message.subject}
+                    </a>
                     <span className="portal-item-meta">{message.from} · {message.date}</span>
                   </li>
                 ))}

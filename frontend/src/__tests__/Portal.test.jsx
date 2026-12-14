@@ -89,6 +89,24 @@ describe('Daily portal', () => {
     expect(screen.getByText('Gmail')).toBeInTheDocument();
   });
 
+  it('opens a gmail link', async () => {
+    apiGet.mockImplementation((url) => {
+      if (url === '/api/google/status') return Promise.resolve({ connected: true });
+      if (url === '/api/google/gmail') {
+        return Promise.resolve([{ id: 'm1', subject: 'Hello there', from: 'Alex', date: 'Mon' }]);
+      }
+      if (url === '/api/google/calendar') return Promise.resolve([]);
+      return Promise.resolve([]);
+    });
+
+    renderPortal();
+
+    const link = await screen.findByRole('link', { name: 'Hello there' });
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link.getAttribute('href')).toContain('mail.google.com');
+    expect(link.getAttribute('href')).toContain('#inbox/m1');
+  });
+
   it('shows keep notes', async () => {
     apiGet.mockImplementation((url) => {
       if (url === '/api/google/status') return Promise.resolve({ connected: false });

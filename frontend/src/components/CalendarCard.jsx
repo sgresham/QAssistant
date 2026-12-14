@@ -144,6 +144,7 @@ function CalendarCard({ today = new Date(), googleEvents = [] }) {
         type: 'event',
         recurring: false,
         allDay: !!event.allDay,
+        link: event.link || null,
         source: 'google'
       }))
     ];
@@ -270,7 +271,18 @@ function CalendarCard({ today = new Date(), googleEvents = [] }) {
                         {TYPE_LABELS[event.type] || 'Event'}
                       </span>
                     )}
-                    <span className="calendar-title">{event.title}</span>
+                    {event.link ? (
+                      <a
+                        className="calendar-title calendar-link"
+                        href={event.link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {event.title}
+                      </a>
+                    ) : (
+                      <span className="calendar-title">{event.title}</span>
+                    )}
                     <span className="calendar-meta">
                       <span className="calendar-date">{formatDate(start)}</span>
                       <span className="calendar-time">{timeLabelFor(event)}</span>

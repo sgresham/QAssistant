@@ -256,7 +256,8 @@ export async function getCalendarEvents(req, res) {
       title: item.summary || '(no title)',
       start: item.start?.dateTime || item.start?.date,
       end: item.end?.dateTime || item.end?.date,
-      allDay: !!item.start?.date
+      allDay: !!item.start?.date,
+      link: item.htmlLink || null
     }));
     res.json(events);
   } catch (error) {

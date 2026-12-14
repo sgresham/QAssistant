@@ -1494,6 +1494,22 @@ body {
   font-size: 0.92rem;
 }
 
+.portal-item-link {
+  text-decoration: none;
+}
+
+.portal-item-link:hover {
+  text-decoration: underline;
+}
+
+.calendar-link {
+  text-decoration: none;
+}
+
+.calendar-link:hover {
+  text-decoration: underline;
+}
+
 .portal-item-meta {
   color: #888;
   font-size: 0.78rem;

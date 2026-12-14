@@ -3,10 +3,10 @@ project: QAssistant
 name: QAssistant
 task: "Project ISA — QAssistant"
 phase: scoping
-progress: 87/97
+progress: 89/99
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T10:55:00+11:00
+updated: 2026-12-14T11:06:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -192,6 +192,8 @@ Reach: / → calendar card groups "Today", "This week", "This month" ; / → cal
 - [x] ISC-95: The portal's Notes card lists Google Keep notes.
 - [x] ISC-96: The Notes card shows a setup state when Keep is not configured.
 - [x] ISC-97: The Keep endpoint returns the signed-in user's non-trashed notes.
+- [x] ISC-98: A Gmail message opens its thread in a new tab.
+- [x] ISC-99: A Google Calendar event opens its Calendar page in a new tab.
 
 ### F10 · GoogleData
 Why: The daily portal should show Steve's own Gmail and Google Calendar, not sample cards.
@@ -323,6 +325,8 @@ Reach: / → settings "Connected Services" ; / → settings button "Reconnect" ;
 | ISC-95 | bash | Notes card lists Keep notes | note titles visible | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "keep notes"` | literal |  |  |
 | ISC-96 | bash | Notes card shows the setup state | setup message visible | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "keep setup"` | literal |  |  |
 | ISC-97 | bash | Keep endpoint returns non-trashed notes | mapped notes | `cd backend && npx vitest run src/__tests__/keep.test.js -t "non-trashed notes"` | literal |  |  |
+| ISC-98 | bash | Gmail message opens its thread | link has mail.google.com and the id | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "gmail link"` | literal |  |  |
+| ISC-99 | bash | Google event opens its Calendar page | link has calendar.google.com | `cd frontend && npx vitest run src/__tests__/CalendarCard.test.jsx -t "google link"` | literal |  |  |
 
 ## Harness
 
@@ -388,6 +392,8 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 10:52: F10 extended with ISC-95..ISC-97 on the principal's request to finish the Keep section (Errata ERR-20261213-235232-4756). Keep uses a Workspace service account with domain-wide delegation and the `keep.readonly` scope, impersonating the signed-in user; a Notes card on the portal lists the notes. External prerequisites: enable the Keep API, create the service account JSON key, and authorize its client ID for `keep.readonly` in the Admin console; the key is mounted read-only at `/run/credentials/google/google-keep-sa.json`.
 - 2026-12-14 10:53: The Keep section is built and verified with tests: the backend impersonates the signed-in user through the service account and returns non-trashed notes; the portal Notes card lists titles and updated dates and shows a setup state when no key is present. Backend 188/191 and frontend 48/54, with only the known pre-existing failures. Not deployed; the live card waits on the service account key and its Admin-console delegation.
 - 2026-12-14 10:55: Shipped on the principal's "ship": both images rebuilt and both containers restarted, with the credentials folder mounted read-only. Live check: public HTTPS 200 serving bundle `index-BqmM6fVS.js`; `GET /api/google/keep` returns 409 "Google Keep is not configured" until the service account key is added; anonymous returns 401.
+- 2026-12-14 11:05: F10 extended with ISC-98 and ISC-99 on the principal's request (Errata ERR-20261214-000539-ad6b): Gmail messages link to their thread in a new tab, and Google Calendar events link to their `htmlLink` in a new tab.
+- 2026-12-14 11:06: Built and verified: Gmail subjects link to `mail.google.com` with the signed-in account's `authuser` and the message id; Google Calendar events carry the API's `htmlLink` and open in a new tab; both links use `noopener noreferrer`. Backend 188/191 and frontend 50/56, with only the known pre-existing failures. Not deployed yet.
 
 ## Verification
 
@@ -447,6 +453,8 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - ISC-94: `calendar.test.js -t "duration"` 2026-12-14 — pass.
 - ISC-95..ISC-96: `Portal.test.jsx` 2026-12-14 — 11/11 pass (Keep notes list and setup state).
 - ISC-97: `keep.test.js -t "non-trashed notes"` 2026-12-14 — 2/2 pass.
+- ISC-98: `Portal.test.jsx -t "gmail link"` 2026-12-14 — pass (12/12 portal suite).
+- ISC-99: `CalendarCard.test.jsx -t "google link"` 2026-12-14 — pass (11/11 calendar suite).
 
 ## Status
 

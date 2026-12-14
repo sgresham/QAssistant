@@ -83,6 +83,26 @@ describe('Calendar card', () => {
     expect(screen.getByText(/1h 30m/)).toBeInTheDocument();
   });
 
+  it('opens a google event link', async () => {
+    apiGet.mockResolvedValue([]);
+    render(
+      <CalendarCard
+        today={TODAY}
+        googleEvents={[{
+          id: 'g1',
+          title: 'Google standup',
+          start: '2026-12-02T09:00:00',
+          end: '2026-12-02T09:15:00',
+          link: 'https://calendar.google.com/calendar/event?eid=abc'
+        }]}
+      />
+    );
+
+    const link = await screen.findByRole('link', { name: 'Google standup' });
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link.getAttribute('href')).toContain('calendar.google.com');
+  });
+
   it('shows google events', async () => {
     apiGet.mockResolvedValue([]);
     render(
