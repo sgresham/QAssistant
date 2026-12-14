@@ -475,6 +475,7 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 12:12: Shipped on the principal's "ship": the backend image was rebuilt and its container restarted. Live chat check as Steve: asking "What was the last email I received? Use the get_recent_emails tool" produced a `tool_running` event and an answer naming the real latest email, "Greyhound picks 2026-12-14 (121 races)" from steve@gresham.id.au. The throwaway conversation was deleted.
 - 2026-12-14 13:18: F12 added with ISC-118..ISC-124 on the principal's request (Errata ERR-20261214-021454-9e6c): the News card draws live public RSS stories for Australian news, US politics, AI, cyber and uplifting news, each linked to its article, with a topic-grouped modal and Show more. ISC-54 narrowed to the still-placeholder sections because News is no longer a sample.
 - 2026-12-14 13:21: News built and verified: `/api/news` merges eleven public RSS feeds across the five topics with a ten-minute cache, a failed feed is isolated per topic, and the card shows one current story per topic with the grouped modal and Show more. Backend 205/208 and frontend 62/68, with only the known pre-existing failures. Not deployed yet.
+- 2026-12-14 14:56: Shipped on the principal's "ship": both images were rebuilt and both containers restarted. Live check: public HTTPS 200 serving bundle `index-CObympuT.js`; as Steve, `/api/news` returned 200 with 12 stories for each of the five topics and direct article links (ABC News, Politico, TechCrunch, BleepingComputer, The Optimist Daily). UI at 1440px and 390px: the News card showed five linked stories with a Live badge, the modal showed all five topic groups, Show more grew 15 to 40 stories, and there were no page errors; captures `news-desktop.png`, `news-phone-card.png`, `news-modal-desktop.png` and `news-modal-phone.png`.
 
 ## Verification
 
@@ -550,7 +551,7 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - ISC-116: `tools.test.js -t "google data tools"` 2026-12-14 — pass (10/10 tools suite).
 - ISC-117: `google.test.js -t "recent emails"` 2026-12-14 — pass (13/13 Google suite).
 - ISC-118..ISC-120: `news.test.js` 2026-12-14 — 3/3 pass; a direct live run returned 12 stories for each of the five topics with direct article URLs.
-- ISC-121..ISC-124: `Portal.test.jsx` 2026-12-14 — 23/23 pass; the production build emits `dist/index.html`.
+- ISC-121..ISC-124: `Portal.test.jsx` 2026-12-14 — 23/23 pass; the production build emits `dist/index.html`. Live at 1440px and 390px: 5 card links, 5 modal groups, Show more 15 to 40, no page errors (`news-desktop.png`, `news-phone-card.png`, `news-modal-desktop.png`, `news-modal-phone.png`).
 
 ## Status
 
