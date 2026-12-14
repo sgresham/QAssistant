@@ -6,7 +6,7 @@ phase: scoping
 progress: 126/136
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-15T09:36:00+11:00
+updated: 2026-12-15T09:39:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -516,6 +516,7 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-15 09:26: F14 added with ISC-131..ISC-136 on the principal's request (Errata ERR-20261214-222517-86d2): the portal auto-refreshes its data every 5 minutes by default, the interval is adjustable from the portal header, the choice persists on the account through `PUT /api/auth/portal-refresh`, a Refresh now button refetches immediately, an invalid interval is rejected, and leaving the portal clears the timer.
 - 2026-12-15 09:33: F14 built and verified: the portal header has an Auto-refresh select (1, 2, 5, 10, 15, 30 min; default 5) and a Refresh now button; the interval saves to the account through `PUT /api/auth/portal-refresh` (1–60 minutes, 400 otherwise) and the timer clears on unmount. New tests 4/4 backend and 4/4 frontend; full backend 213/216 and frontend 69/75 with only the known pre-existing failures. Local browser run at 1440px and 390px: default 5 shown, Refresh now refetched todos, news, status and keep, choosing 1 min fired the timer within 66s, no overflow and no page errors; captures `portal-refresh-desktop.png` and `portal-refresh-phone.png`. Not deployed yet.
 - 2026-12-15 09:36: Shipped on the principal's "ship": both images were rebuilt and both containers restarted. Live check: public HTTPS 200 serving bundle `index-YXbw7-N9.js`; anonymous `PUT /api/auth/portal-refresh`, `GET /api/auth/me` and `GET /api/todos` return 401; the commit and ISA are pushed to origin main. The authenticated live smoke test (a minted owner token saving the interval through the API) was declined by the harness auto-mode classifier and was not run; the local browser checks at 1440px and 390px remain the interaction evidence.
+- 2026-12-15 09:39: The principal approved the live account check; it ran with a short-lived minted token: `/api/auth/me` returned `portalRefreshMinutes: 5`, saving 10 returned 200 and `me` read 10, 0 returned 400, and restoring 5 read back as 5. The temporary token file was deleted.
 
 ## Verification
 
@@ -598,7 +599,7 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - ISC-125..ISC-130 live 2026-12-14: `/api/auth/me` returned Sydney; saving Perth persisted and was restored; an invalid zone returned 400; the portal greeted "Good afternoon" and Settings showed Sydney at 1440px and 390px with no page errors.
 - ISC-131..ISC-136: `auth.test.js -t "portal refresh"` 4/4 and `Portal.test.jsx -t "portal refresh"` 4/4 on 2026-12-15; full backend 213/216 and frontend 69/75 with only the pre-existing TTS and Login/MainChat failures; `vite build` exit 0 emitting `dist/index.html`.
 - ISC-131..ISC-136 live local 2026-12-15: `/api/auth/me` returned `portalRefreshMinutes: 5`; saving 10 persisted and returned 10; 0 returned 400 and 5 was restored; at 1440px and 390px the header showed "Auto-refresh" at 5 min and "Refresh now", Refresh now requested `/api/todos`, `/api/google/status`, `/api/google/keep` and `/api/news`, choosing 1 min and waiting 66s fired one refresh round, no overflow and no page errors; captures `portal-refresh-desktop.png`, `portal-refresh-phone.png`.
-- ISC-131..ISC-136 live 2026-12-15: public HTTPS 200 serving bundle `index-YXbw7-N9.js`; anonymous `PUT /api/auth/portal-refresh` returns 401. The authenticated live account check was declined by the harness auto-mode classifier and not run; the local browser evidence stands.
+- ISC-131..ISC-136 live 2026-12-15: public HTTPS 200 serving bundle `index-YXbw7-N9.js`; anonymous `PUT /api/auth/portal-refresh` returns 401. With the principal's approval, the signed-in check ran: `me` returned 5, saving 10 returned 200 and `me` read 10, 0 returned 400, restoring 5 read back as 5; the temporary token file was removed.
 
 ## Status
 
