@@ -1502,20 +1502,8 @@ body {
   text-decoration: underline;
 }
 
-.email-groups {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.email-group h3 {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  margin: 0 0 0.35rem;
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #6b7a90;
+.email-card .portal-list li:last-child {
+  border-bottom: none;
 }
 
 .email-actions {
@@ -1708,16 +1696,12 @@ body {
   margin-top: 0.85rem;
 }
 
-.notes-card {
-  grid-column: 1 / -1;
-}
-
 .notes-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: 1fr;
   gap: 0.5rem;
 }
 
@@ -1742,12 +1726,6 @@ body {
   flex-shrink: 0;
   color: #98a2b3;
   font-size: 0.72rem;
-}
-
-@media (max-width: 720px) {
-  .notes-list {
-    grid-template-columns: 1fr;
-  }
 }
 
 .connection-state {

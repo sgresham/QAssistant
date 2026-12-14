@@ -234,7 +234,7 @@ function Portal({ user, onOpenChat }) {
     { key: 'needsYou', label: 'Needs you', limit: 5 },
     { key: 'updates', label: 'Updates', limit: 3 },
     { key: 'reading', label: 'Reading', limit: 2 },
-    { key: 'noise', label: 'Noise', limit: 0 }
+    { key: 'noise', label: 'Noise', limit: 3 }
   ];
 
   const openTasks = todos.filter((todo) => !todo.completed).length;
@@ -253,54 +253,45 @@ function Portal({ user, onOpenChat }) {
       </div>
 
       <div className="portal-grid">
-        <section className="portal-card">
-          <div className="portal-card-header">
-            <h2><FaPaperPlane className="portal-section-icon" /> Messages & Email</h2>
-            {google.connected ? (
-              <span className="placeholder-badge live-badge">Gmail</span>
-            ) : (
-              <span className="placeholder-badge">Sample</span>
-            )}
-          </div>
-          {googleError && <div className="error-message">{googleError}</div>}
-          {google.connected ? (
-            google.messages.length === 0 ? (
-              <p className="empty-state">No unread messages.</p>
-            ) : (
-              <div className="email-groups">
-                {EMAIL_GROUPS.map(({ key, label, limit }) => (
-                  emailGroups[key].length > 0 && (
-                    <div className="email-group" key={key}>
-                      <h3>
-                        <span>{label}</span>
-                        <span className="portal-count">{emailGroups[key].length}</span>
-                      </h3>
-                      {limit > 0 && (
-                        <ul className="portal-list">
-                          {emailGroups[key].slice(0, limit).map(renderEmail)}
-                        </ul>
-                      )}
-                    </div>
-                  )
-                ))}
+        {google.connected ? (
+          EMAIL_GROUPS.map(({ key, label, limit }) => (
+            <section className="portal-card email-card" key={key}>
+              <div className="portal-card-header">
+                <h2><FaPaperPlane className="portal-section-icon" /> {label}</h2>
+                <span className="portal-count">
+                  {emailGroups[key].length} {key === 'noise' ? 'filtered' : 'mail'}
+                </span>
               </div>
-            )
-          ) : (
-            <>
-              <ul className="portal-list">
-                {sampleMessages.map((item) => (
-                  <li key={item.title}>
-                    <span className="portal-item-title">{item.title}</span>
-                    <span className="portal-item-meta">{item.meta}</span>
-                  </li>
-                ))}
-              </ul>
-              <button type="button" className="btn-primary connect-google-btn" onClick={handleConnectGoogle}>
-                Connect Google
-              </button>
-            </>
-          )}
-        </section>
+              {key === 'needsYou' && googleError && <div className="error-message">{googleError}</div>}
+              {emailGroups[key].length === 0 ? (
+                <p className="empty-state">Nothing here.</p>
+              ) : (
+                <ul className="portal-list">
+                  {emailGroups[key].slice(0, limit).map(renderEmail)}
+                </ul>
+              )}
+            </section>
+          ))
+        ) : (
+          <section className="portal-card">
+            <div className="portal-card-header">
+              <h2><FaPaperPlane className="portal-section-icon" /> Messages & Email</h2>
+              <span className="placeholder-badge">Sample</span>
+            </div>
+            {googleError && <div className="error-message">{googleError}</div>}
+            <ul className="portal-list">
+              {sampleMessages.map((item) => (
+                <li key={item.title}>
+                  <span className="portal-item-title">{item.title}</span>
+                  <span className="portal-item-meta">{item.meta}</span>
+                </li>
+              ))}
+            </ul>
+            <button type="button" className="btn-primary connect-google-btn" onClick={handleConnectGoogle}>
+              Connect Google
+            </button>
+          </section>
+        )}
         <section className="portal-card">
           <div className="portal-card-header">
             <h2><FaLinkedin className="portal-section-icon" /> LinkedIn</h2>

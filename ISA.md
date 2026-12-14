@@ -3,10 +3,10 @@ project: QAssistant
 name: QAssistant
 task: "Project ISA — QAssistant"
 phase: scoping
-progress: 101/111
+progress: 102/112
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T11:47:00+11:00
+updated: 2026-12-14T11:50:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -206,6 +206,7 @@ Reach: / → calendar card groups "Today", "This week", "This month" ; / → cal
 - [x] ISC-109: Promotions, social or forum messages land in Noise.
 - [x] ISC-110: The messages card shows the priority groups.
 - [x] ISC-111: A sender rule overrides the classifier in both directions.
+- [x] ISC-112: Each email priority group renders as its own card.
 
 ### F10 · GoogleData
 Why: The daily portal should show Steve's own Gmail and Google Calendar, not sample cards.
@@ -351,6 +352,7 @@ Reach: / → settings "Connected Services" ; / → settings button "Reconnect" ;
 | ISC-109 | bash | promotions land in Noise | group is noise | `cd backend && npx vitest run src/__tests__/emailPriority.test.js -t "noise"` | literal |  |  |
 | ISC-110 | bash | card shows the priority groups | group headings visible | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "email groups"` | literal |  |  |
 | ISC-111 | bash | a sender rule overrides the classifier | rule wins | `cd backend && npx vitest run src/__tests__/emailPriority.test.js -t "sender rule"` | literal |  |  |
+| ISC-112 | bash | each group is its own card | four headings | `cd frontend && npx vitest run src/__tests__/Portal.test.jsx -t "separate cards"` | literal |  |  |
 
 ## Harness
 
@@ -430,6 +432,8 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 11:43: F10 extended with ISC-107..ISC-111 on the principal's approval of the four-group classifier (Errata ERR-20261214-004337-fd78): Gmail messages are grouped into Needs you, Updates, Reading and Noise from Gmail labels, bulk headers and subject signals, with per-sender important/ignore rules overriding the classifier.
 - 2026-12-14 11:45: Classifier built and verified: `/api/google/gmail` fetches up to 20 unread inbox messages, classifies them into the four groups from labels, bulk headers, security/money/update subject signals and per-sender rules, sorts by group and caches five minutes; `/api/email-rules` stores important/ignore rules; the portal shows grouped email lists with star and ban buttons. Backend 199/202 and frontend 54/60, with only the known pre-existing failures. Not deployed yet.
 - 2026-12-14 11:47: Shipped on the principal's "ship": both images rebuilt and both containers restarted. Live check as Steve: public HTTPS 200 serving bundle `index-BQQDF7f4.js`; the classified feed returned 200 with 20 messages — 6 Needs you, 8 Updates, 0 Reading, 6 Noise; security alerts and the bank statement sit in Needs you. The self-sent "Greyhound picks" digests also landed in Needs you and look like Reading.
+- 2026-12-14 11:48: F10 extended with ISC-112 on the principal's request (Errata ERR-20261214-004848-1187): the four email groups become separate portal cards, and the Notes card drops to half width to pair with To-dos.
+- 2026-12-14 11:50: Built and verified: Needs you, Updates, Reading and Noise each render as their own card with a count and item limit; Notes now sits half width beside To-dos. Frontend 55/61, with only the known pre-existing failures. Not deployed yet.
 
 ## Verification
 
@@ -498,6 +502,7 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - ISC-107..ISC-109: `emailPriority.test.js` 2026-12-14 — 6/6 pass (groups, important, noise).
 - ISC-110: `Portal.test.jsx -t "email groups"` 2026-12-14 — pass (16/16 portal suite).
 - ISC-111: `emailPriority.test.js -t "sender rule"` 2026-12-14 — pass.
+- ISC-112: `Portal.test.jsx -t "separate cards"` 2026-12-14 — pass (17/17 portal suite).
 
 ## Status
 

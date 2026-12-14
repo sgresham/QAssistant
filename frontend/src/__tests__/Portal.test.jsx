@@ -86,7 +86,7 @@ describe('Daily portal', () => {
     renderPortal();
 
     expect(await screen.findByText('Hello there')).toBeInTheDocument();
-    expect(screen.getByText('Gmail')).toBeInTheDocument();
+    expect(screen.getByText('Needs you')).toBeInTheDocument();
   });
 
   it('shows linkedin items', async () => {
@@ -131,6 +131,29 @@ describe('Daily portal', () => {
     const link = await screen.findByRole('link', { name: 'New message from Alex' });
     expect(link).toHaveAttribute('target', '_blank');
     expect(link.getAttribute('href')).toContain('linkedin.com');
+  });
+
+  it('splits emails into separate cards', async () => {
+    apiGet.mockImplementation((url) => {
+      if (url === '/api/google/status') return Promise.resolve({ connected: true });
+      if (url === '/api/google/gmail') {
+        return Promise.resolve([
+          { id: 'm1', subject: 'Needs', from: 'A <a@test.com>', date: 'Mon', group: 'needsYou' },
+          { id: 'm2', subject: 'Update', from: 'B <b@test.com>', date: 'Mon', group: 'updates' },
+          { id: 'm3', subject: 'Read', from: 'C <c@test.com>', date: 'Mon', group: 'reading' },
+          { id: 'm4', subject: 'Spam offer', from: 'D <d@test.com>', date: 'Mon', group: 'noise' }
+        ]);
+      }
+      if (url === '/api/google/calendar') return Promise.resolve([]);
+      return Promise.resolve([]);
+    });
+
+    renderPortal();
+
+    expect(await screen.findByText('Needs you')).toBeInTheDocument();
+    expect(screen.getByText('Updates')).toBeInTheDocument();
+    expect(screen.getByText('Reading')).toBeInTheDocument();
+    expect(screen.getByText('Noise')).toBeInTheDocument();
   });
 
   it('shows email groups', async () => {
@@ -230,7 +253,7 @@ describe('Daily portal', () => {
     renderPortal();
 
     expect(await screen.findByText(/data could not be loaded/)).toBeInTheDocument();
-    expect(screen.getByText('Gmail')).toBeInTheDocument();
+    expect(screen.getByText('Needs you')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Connect Google' })).not.toBeInTheDocument();
   });
 
