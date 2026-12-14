@@ -6,7 +6,7 @@ phase: scoping
 progress: 102/112
 absence_review: skipped — seeded draft; absence pass runs when the principal ratifies the ladder
 started: 2026-12-14T09:30:00+11:00
-updated: 2026-12-14T11:50:00+11:00
+updated: 2026-12-14T11:51:00+11:00
 ---
 
 # QAssistant — Ideal State Artifact
@@ -434,6 +434,7 @@ teardown: stop the processes launch started (backend nodemon and Vite), leaving 
 - 2026-12-14 11:47: Shipped on the principal's "ship": both images rebuilt and both containers restarted. Live check as Steve: public HTTPS 200 serving bundle `index-BQQDF7f4.js`; the classified feed returned 200 with 20 messages — 6 Needs you, 8 Updates, 0 Reading, 6 Noise; security alerts and the bank statement sit in Needs you. The self-sent "Greyhound picks" digests also landed in Needs you and look like Reading.
 - 2026-12-14 11:48: F10 extended with ISC-112 on the principal's request (Errata ERR-20261214-004848-1187): the four email groups become separate portal cards, and the Notes card drops to half width to pair with To-dos.
 - 2026-12-14 11:50: Built and verified: Needs you, Updates, Reading and Noise each render as their own card with a count and item limit; Notes now sits half width beside To-dos. Frontend 55/61, with only the known pre-existing failures. Not deployed yet.
+- 2026-12-14 11:51: Shipped on the principal's "ship": the frontend image was rebuilt and its container restarted. Live check with Steve's session at 1440px and 390px: four email cards (Needs you, Updates, Reading, Noise) plus LinkedIn, News, To-dos, Notes and Calendar; no console errors beyond the expected Keep 409; captures `portal-split-desktop.png` and `portal-split-phone.png`.
 
 ## Verification
 
